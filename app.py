@@ -14,20 +14,6 @@ st.set_page_config(
     layout="wide"
 )
 
-HISTORY_FILE = "diagnosis_history.csv"
-
-def load_history():
-    if os.path.exists(HISTORY_FILE):
-        try:
-            return pd.read_csv(HISTORY_FILE).to_dict(orient="records")
-        except Exception:
-            return []
-    return []
-
-def save_history(history_list):
-    df = pd.DataFrame(history_list)
-    df.to_csv(HISTORY_FILE, index=False, encoding="utf-8-sig")
-
 def normalize_youtube_url(raw_url: str) -> str:
     url = raw_url.strip()
     patterns = [
@@ -85,11 +71,13 @@ def fetch_youtube_video(url: str):
 
     return None, clean_url, last_error
 
+# 接続した個人のブラウザセッション内のみに結果を保持（他ユーザーとは完全に分離）
 if "analysis_result" not in st.session_state:
     st.session_state.analysis_result = None
-st.session_state.history = load_history()
+if "history" not in st.session_state:
+    st.session_state.history = []
 
-# 明るく視認性の高いライトモードCSS
+# 明るく視認性の高いライトモードCSS（スマホ対応含む）
 st.markdown("""
 <style>
     @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap');
@@ -324,6 +312,32 @@ st.markdown("""
         font-weight: 700;
         color: #1B2E25 !important;
     }
+
+    /* スマホ画面向けの表示調整 */
+    @media (max-width: 768px) {
+        .modern-header {
+            padding: 1.2rem 1.3rem;
+        }
+        .modern-title {
+            font-size: 1.35rem;
+        }
+        .kpi-grid {
+            grid-template-columns: 1fr;
+            gap: 8px;
+        }
+        .kpi-box {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.8rem 1rem;
+        }
+        .kpi-label {
+            margin-bottom: 0;
+        }
+        .kpi-val-safe, .kpi-val-danger, .kpi-val-neutral {
+            font-size: 1.35rem;
+        }
+    }
 </style>
 """, unsafe_allow_html=True)
 
@@ -367,16 +381,15 @@ with st.sidebar:
         <p><strong style="color:#123324;">01 / チェンソー作業</strong><br>機材保持中、手首座標が肩ラインより上方へ上がった場合に危険姿勢と判定します。</p>
         <p><strong style="color:#123324;">02 / 刈払機作業</strong><br>機材保持中、右手首が腰ラインより大きく右側へ振り抜かれた場合に危険姿勢と判定します。</p>
         <p><strong style="color:#123324;">03 / 稼働区間フィルタ</strong><br>両手首と体幹の距離から機材保持中のみを自動抽出し、移動・待機シーンを除外します。</p>
+        <p><strong style="color:#123324;">04 / プライバシー保護</strong><br>動画・診断履歴は操作中の端末画面内のみに保持され、他の利用者には一切公開されません。</p>
     </div>
     """, unsafe_allow_html=True)
     st.divider()
 
     if st.session_state.analysis_result is not None or len(st.session_state.history) > 0:
-        if st.button("履歴データをリセット"):
+        if st.button("画面内の履歴をリセット"):
             st.session_state.analysis_result = None
             st.session_state.history = []
-            if os.path.exists(HISTORY_FILE):
-                os.remove(HISTORY_FILE)
             st.rerun()
 
 st.markdown("""
@@ -399,6 +412,7 @@ col_left, col_right = st.columns([1, 1.35], gap="large")
 
 video_path = None
 video_name = "未指定"
+is_uploaded_temp = False
 
 with col_left:
     with st.container(border=True):
@@ -433,8 +447,10 @@ with col_left:
             if uploaded_file is not None:
                 tfile = tempfile.NamedTemporaryFile(delete=False, suffix=".mp4")
                 tfile.write(uploaded_file.read())
+                tfile.close()
                 video_path = tfile.name
                 video_name = uploaded_file.name
+                is_uploaded_temp = True
                 st.caption(f"セット完了: {uploaded_file.name}")
 
         with tab2:
@@ -550,6 +566,14 @@ with col_right:
                 st_frame.image(annotated_frame_rgb, channels="RGB", use_container_width=True)
 
             cap.release()
+
+            # 解析完了後、アップロードされた一時動画ファイルをサーバーから即時削除
+            if is_uploaded_temp and video_path and os.path.exists(video_path):
+                try:
+                    os.remove(video_path)
+                except Exception:
+                    pass
+
             progress_bar.progress(100)
             progress_text.caption("解析進行度: 100%（完了）")
 
@@ -590,8 +614,8 @@ with col_right:
                     "除外コマ": standby_frames
                 }
 
+            # 自分のブラウザ画面（セッション）のみに履歴を追加
             st.session_state.history.insert(0, new_record)
-            save_history(st.session_state.history)
 
         res = st.session_state.analysis_result
         if res == "no_tool_or_person":
@@ -644,7 +668,7 @@ if len(st.session_state.history) > 0:
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2D6A4F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
             </svg>
-            <span>診断履歴アーカイブ</span>
+            <span>診断履歴（この端末の画面内のみ表示）</span>
         </div>
         """, unsafe_allow_html=True)
         df_history = pd.DataFrame(st.session_state.history)
@@ -652,7 +676,7 @@ if len(st.session_state.history) > 0:
 
         csv_data = df_history.to_csv(index=False).encode("utf-8-sig")
         st.download_button(
-            label="CSV形式で履歴をエクスポート",
+            label="自分の端末にCSV形式で保存",
             data=csv_data,
             file_name="forest_safety_history.csv",
             mime="text/csv"
