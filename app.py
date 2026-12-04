@@ -89,19 +89,19 @@ if "analysis_result" not in st.session_state:
     st.session_state.analysis_result = None
 st.session_state.history = load_history()
 
-# 視認性を徹底改善したダークモードCSS
+# 明るく視認性の高いライトモードCSS
 st.markdown("""
 <style>
     @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap');
 
     html, body, [class*="css"] {
         font-family: 'Plus Jakarta Sans', 'Noto Sans JP', sans-serif;
-        color: #F3F6F4 !important;
+        color: #1B2E25 !important;
     }
 
     /* 全体背景 */
     .stApp {
-        background-color: #121816;
+        background-color: #F4F8F6;
     }
 
     header[data-testid="stHeader"] {
@@ -110,45 +110,45 @@ st.markdown("""
 
     /* サイドバー */
     section[data-testid="stSidebar"] {
-        background-color: #171F1C !important;
-        border-right: 1px solid #2C3B35;
+        background-color: #EBF3EF !important;
+        border-right: 1px solid #D1E2D9;
     }
     section[data-testid="stSidebar"] p,
     section[data-testid="stSidebar"] span,
     section[data-testid="stSidebar"] div {
-        color: #E2EAE6 !important;
+        color: #1F332A !important;
     }
 
     /* トップヘッダーバナー */
     .modern-header {
-        background: linear-gradient(135deg, #1A2822 0%, #24382F 100%);
+        background: linear-gradient(135deg, #E6F4EC 0%, #D2EBDD 100%);
         padding: 1.8rem 2.2rem;
         border-radius: 14px;
         margin-bottom: 1.5rem;
         display: flex;
         justify-content: space-between;
         align-items: center;
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-        border: 1px solid #354D42;
+        box-shadow: 0 6px 18px rgba(27, 67, 50, 0.08);
+        border: 1px solid #B7DBC8;
     }
     .header-badge {
         display: inline-flex;
         align-items: center;
         gap: 8px;
-        background: rgba(82, 183, 136, 0.2);
-        border: 1px solid rgba(116, 198, 157, 0.45);
-        color: #95E6BC !important;
+        background: #FFFFFF;
+        border: 1px solid #95D5B2;
+        color: #1B6B46 !important;
         padding: 4px 12px;
         border-radius: 999px;
         font-size: 0.72rem;
-        font-weight: 600;
+        font-weight: 700;
         letter-spacing: 0.1em;
         margin-bottom: 0.65rem;
     }
     .status-dot {
         width: 7px;
         height: 7px;
-        background-color: #52B788;
+        background-color: #2D9D66;
         border-radius: 50%;
         display: inline-block;
     }
@@ -157,20 +157,20 @@ st.markdown("""
         font-weight: 700;
         letter-spacing: 0.02em;
         margin: 0;
-        color: #FFFFFF !important;
+        color: #123324 !important;
     }
     .modern-sub {
         font-size: 0.92rem;
-        color: #CBE0D6 !important;
+        color: #355948 !important;
         margin-top: 0.4rem;
     }
 
     /* カードコンテナ */
     div[data-testid="stVerticalBlockBorderWrapper"] {
-        background-color: #1B2420 !important;
+        background-color: #FFFFFF !important;
         border-radius: 14px !important;
-        border: 1px solid #32433C !important;
-        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25) !important;
+        border: 1px solid #D5E3DC !important;
+        box-shadow: 0 4px 16px rgba(27, 67, 50, 0.06) !important;
         padding: 0.9rem !important;
     }
 
@@ -181,97 +181,99 @@ st.markdown("""
         gap: 10px;
         font-size: 1.05rem;
         font-weight: 700;
-        color: #FFFFFF !important;
+        color: #143625 !important;
         margin-bottom: 0.85rem;
         padding-bottom: 0.55rem;
-        border-bottom: 1px solid #2F3F38;
+        border-bottom: 1px solid #E2EDE7;
     }
 
     /* ラジオボタンの文字 */
     div[data-testid="stRadio"] label,
     div[data-testid="stRadio"] label p,
     div[data-testid="stRadio"] label span {
-        color: #FFFFFF !important;
+        color: #1B2E25 !important;
         font-weight: 600 !important;
         font-size: 0.98rem !important;
     }
 
-    /* タブ（「動画ファイル」「YouTube URL」）の文字を確実に明るく表示 */
+    /* タブ（「動画ファイル」「YouTube URL」） */
     button[data-baseweb="tab"],
     button[data-baseweb="tab"] p,
     button[data-baseweb="tab"] span,
     button[data-baseweb="tab"] div {
-        color: #D5E3DC !important;
+        color: #526B5F !important;
         font-weight: 600 !important;
         font-size: 0.95rem !important;
     }
     button[data-baseweb="tab"][aria-selected="true"],
     button[data-baseweb="tab"][aria-selected="true"] p,
     button[data-baseweb="tab"][aria-selected="true"] span {
-        color: #7CE0AE !important;
+        color: #1B6B46 !important;
     }
     div[data-baseweb="tab-highlight"] {
-        background-color: #52B788 !important;
+        background-color: #2D6A4F !important;
     }
 
     /* キャプション・ラベル類 */
     div[data-testid="stCaptionContainer"] p,
     label[data-testid="stWidgetLabel"] p {
-        color: #DCE8E2 !important;
+        color: #466154 !important;
         font-size: 0.9rem !important;
     }
 
     /* ファイルアップロード枠 */
     section[data-testid="stFileUploaderDropzone"] {
-        background-color: #141B18 !important;
-        border: 1.5px dashed #435A50 !important;
+        background-color: #F7FBF9 !important;
+        border: 1.5px dashed #8FB8A4 !important;
         border-radius: 10px !important;
     }
     section[data-testid="stFileUploaderDropzone"] span,
     section[data-testid="stFileUploaderDropzone"] small,
     section[data-testid="stFileUploaderDropzone"] div {
-        color: #E2ECE7 !important;
+        color: #2A4236 !important;
     }
     section[data-testid="stFileUploaderDropzone"] button {
-        background-color: #293B33 !important;
-        color: #FFFFFF !important;
-        border: 1px solid #4A695B !important;
+        background-color: #E6F4EC !important;
+        color: #143625 !important;
+        border: 1px solid #95C5AD !important;
+        font-weight: 600 !important;
     }
 
-    /* テキスト入力欄：白い箱を完全に消してダーク統一＋文字クッキリ */
+    /* テキスト入力欄 */
     div[data-testid="stTextInput"] div[data-baseweb="input"],
     div[data-testid="stTextInput"] div[data-baseweb="base-input"],
     div[data-testid="stTextInput"] input {
-        background-color: #141B18 !important;
-        color: #FFFFFF !important;
-        -webkit-text-fill-color: #FFFFFF !important;
+        background-color: #FFFFFF !important;
+        color: #1B2E25 !important;
+        -webkit-text-fill-color: #1B2E25 !important;
     }
     div[data-testid="stTextInput"] div[data-baseweb="input"] {
-        border: 1px solid #435A50 !important;
+        border: 1px solid #B7D1C4 !important;
         border-radius: 8px !important;
     }
     div[data-testid="stTextInput"] input::placeholder {
-        color: #96ABA1 !important;
-        -webkit-text-fill-color: #96ABA1 !important;
+        color: #7D9689 !important;
+        -webkit-text-fill-color: #7D9689 !important;
         opacity: 1 !important;
     }
 
     /* アラート・エラーボックス */
     div[data-testid="stAlert"] {
-        background-color: #222926 !important;
-        border: 1px solid #43524C !important;
-        color: #F3F6F4 !important;
+        background-color: #F0F7F4 !important;
+        border: 1px solid #C2DACD !important;
+        color: #1B2E25 !important;
     }
     div[data-testid="stAlert"] p {
-        color: #F3F6F4 !important;
+        color: #1B2E25 !important;
     }
 
-    /* アクションボタン */
-    div.stButton > button {
-        background: linear-gradient(135deg, #2D6A4F 0%, #1B4332 100%);
+    /* アクションボタン・ダウンロードボタン */
+    div.stButton > button,
+    div.stDownloadButton > button {
+        background: linear-gradient(135deg, #2D6A4F 0%, #40916C 100%);
         color: #FFFFFF !important;
         font-weight: 700;
-        border: 1px solid #52B788;
+        border: 1px solid #2D6A4F;
         border-radius: 10px;
         padding: 0.75rem 1.5rem;
         font-size: 0.98rem;
@@ -279,11 +281,12 @@ st.markdown("""
         width: 100%;
         transition: all 0.2s ease;
     }
-    div.stButton > button:hover {
-        background: linear-gradient(135deg, #40916C 0%, #2D6A4F 100%);
-        border-color: #95D5B2;
+    div.stButton > button:hover,
+    div.stDownloadButton > button:hover {
+        background: linear-gradient(135deg, #1B4332 0%, #2D6A4F 100%);
+        border-color: #1B4332;
         transform: translateY(-1px);
-        box-shadow: 0 6px 20px rgba(82, 183, 136, 0.3);
+        box-shadow: 0 6px 16px rgba(45, 106, 79, 0.25);
         color: #FFFFFF !important;
     }
 
@@ -295,31 +298,31 @@ st.markdown("""
         margin: 1rem 0;
     }
     .kpi-box {
-        background: #141B18;
-        border: 1px solid #32433C;
+        background: #F7FBF9;
+        border: 1px solid #D5E3DC;
         border-radius: 10px;
         padding: 1rem 1.1rem;
     }
     .kpi-label {
         font-size: 0.82rem;
         font-weight: 600;
-        color: #C4D4CC !important;
+        color: #4A6357 !important;
         margin-bottom: 0.3rem;
     }
     .kpi-val-safe {
         font-size: 1.65rem;
         font-weight: 700;
-        color: #5CE09E !important;
+        color: #168A53 !important;
     }
     .kpi-val-danger {
         font-size: 1.65rem;
         font-weight: 700;
-        color: #FB923C !important;
+        color: #D9531E !important;
     }
     .kpi-val-neutral {
         font-size: 1.65rem;
         font-weight: 700;
-        color: #FFFFFF !important;
+        color: #1B2E25 !important;
     }
 </style>
 """, unsafe_allow_html=True)
@@ -353,17 +356,17 @@ def is_holding_tool_fast(kpts):
 with st.sidebar:
     st.markdown("""
     <div style="padding: 0.5rem 0 1rem 0;">
-        <div style="font-size: 0.72rem; font-weight: 700; letter-spacing: 0.12em; color: #7CE0AE;">FIELD ANALYTICS</div>
-        <div style="font-size: 1.35rem; font-weight: 700; color: #FFFFFF;">ForestSafe</div>
+        <div style="font-size: 0.72rem; font-weight: 700; letter-spacing: 0.12em; color: #2D6A4F;">FIELD ANALYTICS</div>
+        <div style="font-size: 1.35rem; font-weight: 700; color: #123324;">ForestSafe</div>
     </div>
     """, unsafe_allow_html=True)
     st.divider()
     st.markdown("**評価アルゴリズム基準**")
     st.markdown("""
-    <div style="font-size: 0.86rem; line-height: 1.65; color: #DCE8E2;">
-        <p><strong style="color:#FFFFFF;">01 / チェンソー作業</strong><br>機材保持中、手首座標が肩ラインより上方へ上がった場合に危険姿勢と判定します。</p>
-        <p><strong style="color:#FFFFFF;">02 / 刈払機作業</strong><br>機材保持中、右手首が腰ラインより大きく右側へ振り抜かれた場合に危険姿勢と判定します。</p>
-        <p><strong style="color:#FFFFFF;">03 / 稼働区間フィルタ</strong><br>両手首と体幹の距離から機材保持中のみを自動抽出し、移動・待機シーンを除外します。</p>
+    <div style="font-size: 0.86rem; line-height: 1.65; color: #2A4236;">
+        <p><strong style="color:#123324;">01 / チェンソー作業</strong><br>機材保持中、手首座標が肩ラインより上方へ上がった場合に危険姿勢と判定します。</p>
+        <p><strong style="color:#123324;">02 / 刈払機作業</strong><br>機材保持中、右手首が腰ラインより大きく右側へ振り抜かれた場合に危険姿勢と判定します。</p>
+        <p><strong style="color:#123324;">03 / 稼働区間フィルタ</strong><br>両手首と体幹の距離から機材保持中のみを自動抽出し、移動・待機シーンを除外します。</p>
     </div>
     """, unsafe_allow_html=True)
     st.divider()
@@ -383,8 +386,8 @@ st.markdown("""
         <div class="modern-title">農林作業 安全フォーム診断システム</div>
         <div class="modern-sub">骨格座標解析と稼働フィルタリングによる作業姿勢の定量評価</div>
     </div>
-    <div style="opacity: 0.9;">
-        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#7CE0AE" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <div style="opacity: 0.95;">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#2D6A4F" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 2L7 9h3l-4 6h4l-3 5h10l-3-5h4l-4-6h3L12 2z"/>
             <line x1="12" y1="20" x2="12" y2="23"/>
         </svg>
@@ -401,7 +404,7 @@ with col_left:
     with st.container(border=True):
         st.markdown("""
         <div class="sec-title">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7CE0AE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2D6A4F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
             </svg>
             <span>01. 対象機材の選択</span>
@@ -417,7 +420,7 @@ with col_left:
     with st.container(border=True):
         st.markdown("""
         <div class="sec-title">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7CE0AE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2D6A4F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
             </svg>
             <span>02. 映像データの入力</span>
@@ -463,7 +466,7 @@ with col_right:
     with st.container(border=True):
         st.markdown("""
         <div class="sec-title">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7CE0AE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2D6A4F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
             </svg>
             <span>03. 解析モニター・診断レポート</span>
@@ -624,12 +627,12 @@ with col_right:
                 st.success("評価所見: 全作業区間を通じて安全なフォームが維持されています。")
         else:
             st.markdown("""
-            <div style="text-align:center; padding: 5.5rem 1rem; color: #DCE8E2; background-color: #141B18; border-radius: 10px; border: 1px dashed #3D5249;">
-                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#7CE0AE" stroke-width="1.5" style="margin-bottom: 0.75rem;">
+            <div style="text-align:center; padding: 5.5rem 1rem; color: #355948; background-color: #F7FBF9; border-radius: 10px; border: 1px dashed #9EC4B2;">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#2D6A4F" stroke-width="1.6" style="margin-bottom: 0.75rem;">
                     <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
                 </svg>
-                <div style="font-size: 1rem; font-weight: 700; color: #FFFFFF; margin-bottom: 0.35rem;">解析スタンバイ</div>
-                <div style="font-size: 0.88rem; color: #C4D4CC;">左側のパネルから対象機材と映像データを指定し、「解析を実行する」を選択してください。</div>
+                <div style="font-size: 1rem; font-weight: 700; color: #123324; margin-bottom: 0.35rem;">解析スタンバイ</div>
+                <div style="font-size: 0.88rem; color: #4A6357;">左側のパネルから対象機材と映像データを指定し、「解析を実行する」を選択してください。</div>
             </div>
             """, unsafe_allow_html=True)
 
@@ -638,7 +641,7 @@ if len(st.session_state.history) > 0:
     with st.container(border=True):
         st.markdown("""
         <div class="sec-title">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7CE0AE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2D6A4F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
             </svg>
             <span>診断履歴アーカイブ</span>
