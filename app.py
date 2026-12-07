@@ -646,407 +646,407 @@ with col_left:
       st.caption(
           f"選択中の「{tool_type}」モードの基準でスマホ・PCカメラをリアルタイム解析します。"
       )
-      components.html(
-          f"""
-          <!DOCTYPE html>
-          <html lang="ja">
-          <head>
-            <meta charset="UTF-8" />
-            <style>
-              * {{ box-sizing: border-box; }}
-              body {{
-                font-family: 'Noto Sans JP', sans-serif;
-                margin: 0;
-                padding: 4px;
-                background: transparent;
-                color: #1B2E25;
-              }}
-              .fs-status {{
-                width: 100%;
-                padding: 10px 12px;
-                margin-bottom: 8px;
-                border-radius: 8px;
-                font-weight: 700;
-                font-size: 14px;
-                text-align: center;
-                background: #EBF3EF;
-                border: 1px solid #B7DBC8;
-                color: #123324;
-              }}
-              .fs-standby {{
-                background: #F1F3F2 !important;
-                border-color: #CCCCCC !important;
-                color: #555555 !important;
-              }}
-              .fs-alert {{
-                background: #D9531E !important;
-                border-color: #B53D0E !important;
-                color: #FFFFFF !important;
-              }}
-              .fs-viewer {{
-                position: relative;
-                width: 100%;
-                background: #000;
-                border-radius: 10px;
-                overflow: hidden;
-              }}
-              video, canvas {{
-                display: block;
-                width: 100%;
-                height: auto;
-              }}
-              canvas {{
-                position: absolute;
-                top: 0;
-                left: 0;
-                pointer-events: none;
-              }}
-              .fs-controls {{
-                display: grid;
-                grid-template-columns: 1fr 1fr 1fr;
-                gap: 6px;
-                margin-top: 8px;
-              }}
-              button {{
-                padding: 10px 6px;
-                font-size: 13px;
-                font-weight: 700;
-                cursor: pointer;
-                border: none;
-                border-radius: 8px;
-                background: #2D6A4F;
-                color: #fff;
-                touch-action: manipulation;
-              }}
-              button:disabled {{
-                background: #B7C9C0;
-                color: #EEF5F1;
-              }}
-              button.fs-sub {{
-                background: #466154;
-              }}
-              button.fs-muted {{
-                background: #8C9E95;
-              }}
-              .fs-log-head {{
-                display: flex;
-                justify-content: space-between;
-                align-items: center;
-                margin: 12px 0 6px 0;
-                font-size: 12px;
-                font-weight: 700;
-                color: #355948;
-              }}
-              .fs-clear {{
-                padding: 4px 8px;
-                font-size: 11px;
-                background: #6C8277;
-              }}
-              .fs-logs {{
-                display: grid;
-                grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
-                gap: 8px;
-              }}
-              .fs-card {{
-                background: #F7FBF9;
-                border: 1px solid #C9DFD3;
-                border-radius: 8px;
-                overflow: hidden;
-                font-size: 11px;
-              }}
-              .fs-card img {{
-                width: 100%;
-                display: block;
-              }}
-              .fs-meta {{
-                padding: 6px;
-                line-height: 1.35;
-              }}
-              .fs-meta a {{
-                display: inline-block;
-                margin-top: 3px;
-                color: #2D6A4F;
-                font-weight: 700;
-                text-decoration: none;
-              }}
-            </style>
-          </head>
-          <body>
-            <div id="fs-status" class="fs-status">AIモデルを読み込み中...</div>
-            <div class="fs-viewer">
-              <video id="fs-webcam" autoplay playsinline muted></video>
-              <canvas id="fs-output"></canvas>
-            </div>
-            <div class="fs-controls">
-              <button id="fs-start" type="button" disabled>カメラ起動</button>
-              <button id="fs-switch" type="button" class="fs-sub" disabled>外/内切替</button>
-              <button id="fs-sound" type="button">警告音: ON</button>
-            </div>
-            <div class="fs-log-head">
-              <span>⚠️ 危険姿勢の自動記録（最新8件）</span>
-              <button id="fs-clear" type="button" class="fs-clear">履歴クリア</button>
-            </div>
-            <div id="fs-logs" class="fs-logs"></div>
-
-            <script type="module">
-              if (window.frameElement && (!window.frameElement.allow || !window.frameElement.allow.includes("camera"))) {{
-                window.frameElement.allow = "camera; microphone";
-                location.reload();
-              }}
-
-              import {{
-                PoseLandmarker,
-                FilesetResolver,
-                DrawingUtils
-              }} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
-
-              const TOOL_MODE = "{tool_type}";
-              const video = document.getElementById("fs-webcam");
-              const canvas = document.getElementById("fs-output");
-              const ctx = canvas.getContext("2d");
-              const drawingUtils = new DrawingUtils(ctx);
-              const statusEl = document.getElementById("fs-status");
-              const startBtn = document.getElementById("fs-start");
-              const switchBtn = document.getElementById("fs-switch");
-              const soundBtn = document.getElementById("fs-sound");
-              const logList = document.getElementById("fs-logs");
-              const clearBtn = document.getElementById("fs-clear");
-
-              let poseLandmarker = null;
-              let currentStream = null;
-              let facingMode = "environment";
-              let lastVideoTime = -1;
-              let animId = null;
-              let audioCtx = null;
-              let soundOn = true;
-              let lastAlertTime = 0;
-              let elbowBuf = [];
-              let leanBuf = [];
-
-              async function init() {{
-                try {{
-                  const vision = await FilesetResolver.forVisionTasks(
-                    "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
-                  );
-                  poseLandmarker = await PoseLandmarker.createFromOptions(vision, {{
-                    baseOptions: {{
-                      modelAssetPath:
-                        "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
-                      delegate: "GPU"
-                    }},
-                    runningMode: "VIDEO",
-                    numPoses: 1
-                  }});
-                  statusEl.textContent = "準備完了：「カメラ起動」を押してください";
-                  startBtn.disabled = false;
-                }} catch (e) {{
-                  statusEl.textContent = "AI読込エラー: " + e.message;
+      if st.checkbox("リアルタイムカメラ画面を開く"):
+        components.html(
+            f"""
+            <!DOCTYPE html>
+            <html lang="ja">
+            <head>
+              <meta charset="UTF-8" />
+              <style>
+                * {{ box-sizing: border-box; }}
+                body {{
+                  font-family: 'Noto Sans JP', sans-serif;
+                  margin: 0;
+                  padding: 4px;
+                  background: transparent;
+                  color: #1B2E25;
                 }}
-              }}
+                .fs-status {{
+                  width: 100%;
+                  padding: 10px 12px;
+                  margin-bottom: 8px;
+                  border-radius: 8px;
+                  font-weight: 700;
+                  font-size: 14px;
+                  text-align: center;
+                  background: #EBF3EF;
+                  border: 1px solid #B7DBC8;
+                  color: #123324;
+                }}
+                .fs-standby {{
+                  background: #F1F3F2 !important;
+                  border-color: #CCCCCC !important;
+                  color: #555555 !important;
+                }}
+                .fs-alert {{
+                  background: #D9531E !important;
+                  border-color: #B53D0E !important;
+                  color: #FFFFFF !important;
+                }}
+                .fs-viewer {{
+                  position: relative;
+                  width: 100%;
+                  background: #000;
+                  border-radius: 10px;
+                  overflow: hidden;
+                }}
+                video, canvas {{
+                  display: block;
+                  width: 100%;
+                  height: auto;
+                }}
+                canvas {{
+                  position: absolute;
+                  top: 0;
+                  left: 0;
+                  pointer-events: none;
+                }}
+                .fs-controls {{
+                  display: grid;
+                  grid-template-columns: 1fr 1fr 1fr;
+                  gap: 6px;
+                  margin-top: 8px;
+                }}
+                button {{
+                  padding: 10px 6px;
+                  font-size: 13px;
+                  font-weight: 700;
+                  cursor: pointer;
+                  border: none;
+                  border-radius: 8px;
+                  background: #2D6A4F;
+                  color: #fff;
+                  touch-action: manipulation;
+                }}
+                button:disabled {{
+                  background: #B7C9C0;
+                  color: #EEF5F1;
+                }}
+                button.fs-sub {{
+                  background: #466154;
+                }}
+                button.fs-muted {{
+                  background: #8C9E95;
+                }}
+                .fs-log-head {{
+                  display: flex;
+                  justify-content: space-between;
+                  align-items: center;
+                  margin: 12px 0 6px 0;
+                  font-size: 12px;
+                  font-weight: 700;
+                  color: #355948;
+                }}
+                .fs-clear {{
+                  padding: 4px 8px;
+                  font-size: 11px;
+                  background: #6C8277;
+                }}
+                .fs-logs {{
+                  display: grid;
+                  grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
+                  gap: 8px;
+                }}
+                .fs-card {{
+                  background: #F7FBF9;
+                  border: 1px solid #C9DFD3;
+                  border-radius: 8px;
+                  overflow: hidden;
+                  font-size: 11px;
+                }}
+                .fs-card img {{
+                  width: 100%;
+                  display: block;
+                }}
+                .fs-meta {{
+                  padding: 6px;
+                  line-height: 1.35;
+                }}
+                .fs-meta a {{
+                  display: inline-block;
+                  margin-top: 3px;
+                  color: #2D6A4F;
+                  font-weight: 700;
+                  text-decoration: none;
+                }}
+              </style>
+            </head>
+            <body>
+              <div id="fs-status" class="fs-status">AIモデルを読み込み中...</div>
+              <div class="fs-viewer">
+                <video id="fs-webcam" autoplay playsinline muted></video>
+                <canvas id="fs-output"></canvas>
+              </div>
+              <div class="fs-controls">
+                <button id="fs-start" type="button" disabled>カメラ起動</button>
+                <button id="fs-switch" type="button" class="fs-sub" disabled>外/内切替</button>
+                <button id="fs-sound" type="button">警告音: ON</button>
+              </div>
+              <div class="fs-log-head">
+                <span>⚠️ 危険姿勢の自動記録（最新8件）</span>
+                <button id="fs-clear" type="button" class="fs-clear">履歴クリア</button>
+              </div>
+              <div id="fs-logs" class="fs-logs"></div>
 
-              function triggerAlert() {{
-                const now = Date.now();
-                if (now - lastAlertTime < 3000) return false;
-                lastAlertTime = now;
-                if ("vibrate" in navigator) navigator.vibrate([200, 100, 200]);
-                if (soundOn && audioCtx) {{
+              <script type="module">
+                if (window.frameElement) {{
+                  window.frameElement.allow = "camera; microphone";
+                }}
+
+                import {{
+                  PoseLandmarker,
+                  FilesetResolver,
+                  DrawingUtils
+                }} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
+
+                const TOOL_MODE = "{tool_type}";
+                const video = document.getElementById("fs-webcam");
+                const canvas = document.getElementById("fs-output");
+                const ctx = canvas.getContext("2d");
+                const drawingUtils = new DrawingUtils(ctx);
+                const statusEl = document.getElementById("fs-status");
+                const startBtn = document.getElementById("fs-start");
+                const switchBtn = document.getElementById("fs-switch");
+                const soundBtn = document.getElementById("fs-sound");
+                const logList = document.getElementById("fs-logs");
+                const clearBtn = document.getElementById("fs-clear");
+
+                let poseLandmarker = null;
+                let currentStream = null;
+                let facingMode = "environment";
+                let lastVideoTime = -1;
+                let animId = null;
+                let audioCtx = null;
+                let soundOn = true;
+                let lastAlertTime = 0;
+                let elbowBuf = [];
+                let leanBuf = [];
+
+                async function init() {{
+                  try {{
+                    const vision = await FilesetResolver.forVisionTasks(
+                      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+                    );
+                    poseLandmarker = await PoseLandmarker.createFromOptions(vision, {{
+                      baseOptions: {{
+                        modelAssetPath:
+                          "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
+                        delegate: "GPU"
+                      }},
+                      runningMode: "VIDEO",
+                      numPoses: 1
+                    }});
+                    statusEl.textContent = "準備完了：「カメラ起動」を押してください";
+                    startBtn.disabled = false;
+                  }} catch (e) {{
+                    statusEl.textContent = "AI読込エラー: " + e.message;
+                  }}
+                }}
+
+                function triggerAlert() {{
+                  const now = Date.now();
+                  if (now - lastAlertTime < 3000) return false;
+                  lastAlertTime = now;
+                  if ("vibrate" in navigator) navigator.vibrate([200, 100, 200]);
+                  if (soundOn && audioCtx) {{
+                    if (audioCtx.state === "suspended") audioCtx.resume();
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = "square";
+                    osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+                    gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.35);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.35);
+                  }}
+                  return true;
+                }}
+
+                function saveShot(reason, leanDeg, elbowDeg) {{
+                  const sc = document.createElement("canvas");
+                  sc.width = canvas.width;
+                  sc.height = canvas.height;
+                  const sctx = sc.getContext("2d");
+                  if (facingMode === "user") {{
+                    sctx.save();
+                    sctx.scale(-1, 1);
+                    sctx.drawImage(video, -sc.width, 0, sc.width, sc.height);
+                    sctx.restore();
+                  }} else {{
+                    sctx.drawImage(video, 0, 0, sc.width, sc.height);
+                  }}
+                  sctx.drawImage(canvas, 0, 0);
+                  const url = sc.toDataURL("image/jpeg", 0.8);
+                  const t = new Date().toLocaleTimeString("ja-JP");
+                  const card = document.createElement("div");
+                  card.className = "fs-card";
+                  card.innerHTML = `
+                    <img src="${{url}}" />
+                    <div class="fs-meta">
+                      <strong>${{t}}</strong><br/>
+                      ${{reason}}<br/>
+                      前傾:${{leanDeg}}° / 肘:${{elbowDeg}}°<br/>
+                      <a href="${{url}}" download="forestsafe_${{Date.now()}}.jpg">画像保存</a>
+                    </div>
+                  `;
+                  logList.prepend(card);
+                  while (logList.children.length > 8) logList.removeChild(logList.lastChild);
+                }}
+
+                async function startCamera() {{
+                  if (!poseLandmarker) return;
+                  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
                   if (audioCtx.state === "suspended") audioCtx.resume();
-                  const osc = audioCtx.createOscillator();
-                  const gain = audioCtx.createGain();
-                  osc.type = "square";
-                  osc.frequency.setValueAtTime(880, audioCtx.currentTime);
-                  gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
-                  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.35);
-                  osc.connect(gain);
-                  gain.connect(audioCtx.destination);
-                  osc.start();
-                  osc.stop(audioCtx.currentTime + 0.35);
+                  if (currentStream) currentStream.getTracks().forEach(t => t.stop());
+                  if (animId) cancelAnimationFrame(animId);
+
+                  elbowBuf = [];
+                  leanBuf = [];
+                  statusEl.textContent = "カメラを起動中...";
+                  statusEl.className = "fs-status";
+
+                  try {{
+                    currentStream = await navigator.mediaDevices.getUserMedia({{
+                      video: {{ facingMode: {{ ideal: facingMode }}, width: {{ ideal: 640 }}, height: {{ ideal: 480 }} }},
+                      audio: false
+                    }});
+                    video.style.transform = facingMode === "user" ? "scaleX(-1)" : "none";
+                    video.srcObject = currentStream;
+                    await video.play();
+                    canvas.width = video.videoWidth;
+                    canvas.height = video.videoHeight;
+                    lastVideoTime = -1;
+                    switchBtn.disabled = false;
+                    startBtn.textContent = "再起動";
+                    if ("wakeLock" in navigator) navigator.wakeLock.request("screen").catch(() => {{}});
+                    loop();
+                  }} catch (e) {{
+                    statusEl.textContent = "カメラ起動エラー（許可設定を確認）: " + e.message;
+                    statusEl.className = "fs-status fs-alert";
+                  }}
                 }}
-                return true;
-              }}
 
-              function saveShot(reason, leanDeg, elbowDeg) {{
-                const sc = document.createElement("canvas");
-                sc.width = canvas.width;
-                sc.height = canvas.height;
-                const sctx = sc.getContext("2d");
-                if (facingMode === "user") {{
-                  sctx.save();
-                  sctx.scale(-1, 1);
-                  sctx.drawImage(video, -sc.width, 0, sc.width, sc.height);
-                  sctx.restore();
-                }} else {{
-                  sctx.drawImage(video, 0, 0, sc.width, sc.height);
+                function calcAngle(a, b, c, w, h) {{
+                  const rad = Math.atan2((c.y - b.y) * h, (c.x - b.x) * w) - Math.atan2((a.y - b.y) * h, (a.x - b.x) * w);
+                  let deg = Math.abs((rad * 180.0) / Math.PI);
+                  return deg > 180.0 ? 360.0 - deg : deg;
                 }}
-                sctx.drawImage(canvas, 0, 0);
-                const url = sc.toDataURL("image/jpeg", 0.8);
-                const t = new Date().toLocaleTimeString("ja-JP");
-                const card = document.createElement("div");
-                card.className = "fs-card";
-                card.innerHTML = `
-                  <img src="${{url}}" />
-                  <div class="fs-meta">
-                    <strong>${{t}}</strong><br/>
-                    ${{reason}}<br/>
-                    前傾:${{leanDeg}}° / 肘:${{elbowDeg}}°<br/>
-                    <a href="${{url}}" download="forestsafe_${{Date.now()}}.jpg">画像保存</a>
-                  </div>
-                `;
-                logList.prepend(card);
-                while (logList.children.length > 8) logList.removeChild(logList.lastChild);
-              }}
 
-              async function startCamera() {{
-                if (!poseLandmarker) return;
-                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                if (audioCtx.state === "suspended") audioCtx.resume();
-                if (currentStream) currentStream.getTracks().forEach(t => t.stop());
-                if (animId) cancelAnimationFrame(animId);
-
-                elbowBuf = [];
-                leanBuf = [];
-                statusEl.textContent = "カメラを起動中...";
-                statusEl.className = "fs-status";
-
-                try {{
-                  currentStream = await navigator.mediaDevices.getUserMedia({{
-                    video: {{ facingMode: {{ ideal: facingMode }}, width: {{ ideal: 640 }}, height: {{ ideal: 480 }} }},
-                    audio: false
-                  }});
-                  video.style.transform = facingMode === "user" ? "scaleX(-1)" : "none";
-                  video.srcObject = currentStream;
-                  await video.play();
-                  canvas.width = video.videoWidth;
-                  canvas.height = video.videoHeight;
-                  lastVideoTime = -1;
-                  switchBtn.disabled = false;
-                  startBtn.textContent = "再起動";
-                  if ("wakeLock" in navigator) navigator.wakeLock.request("screen").catch(() => {{}});
-                  loop();
-                }} catch (e) {{
-                  statusEl.textContent = "カメラ起動エラー（許可設定を確認）: " + e.message;
-                  statusEl.className = "fs-status fs-alert";
+                function smooth(buf, val) {{
+                  buf.push(val);
+                  if (buf.length > 5) buf.shift();
+                  return Math.round(buf.reduce((a, b) => a + b, 0) / buf.length);
                 }}
-              }}
 
-              function calcAngle(a, b, c, w, h) {{
-                const rad = Math.atan2((c.y - b.y) * h, (c.x - b.x) * w) - Math.atan2((a.y - b.y) * h, (a.x - b.x) * w);
-                let deg = Math.abs((rad * 180.0) / Math.PI);
-                return deg > 180.0 ? 360.0 - deg : deg;
-              }}
-
-              function smooth(buf, val) {{
-                buf.push(val);
-                if (buf.length > 5) buf.shift();
-                return Math.round(buf.reduce((a, b) => a + b, 0) / buf.length);
-              }}
-
-              function drawTag(lm, txt) {{
-                const x = Math.min(canvas.width - 105, Math.max(8, lm.x * canvas.width + 10));
-                const y = Math.min(canvas.height - 8, Math.max(22, lm.y * canvas.height));
-                const fs = Math.max(14, Math.round(canvas.width * 0.035));
-                ctx.font = `bold ${{fs}}px sans-serif`;
-                const tw = ctx.measureText(txt).width;
-                ctx.fillStyle = "rgba(0,0,0,0.75)";
-                ctx.fillRect(x - 4, y - fs, tw + 8, fs + 6);
-                ctx.fillStyle = "#00FF88";
-                ctx.fillText(txt, x, y);
-              }}
-
-              function isHoldingTool(lm) {{
-                const lSh = lm[11], rSh = lm[12];
-                const lWr = lm[15], rWr = lm[16];
-                const lHip = lm[23], rHip = lm[24];
-                if ((lWr.visibility ?? 0) < 0.4 || (rWr.visibility ?? 0) < 0.4) return false;
-                const shW = Math.hypot((lSh.x - rSh.x) * canvas.width, (lSh.y - rSh.y) * canvas.height);
-                if (shW < 20) return false;
-                const wrD = Math.hypot((lWr.x - rWr.x) * canvas.width, (lWr.y - rWr.y) * canvas.height);
-                if (wrD < shW * 0.25 || wrD > shW * 3.0) return false;
-                const hipY = Math.max(lHip.y, rHip.y);
-                if (lWr.y > hipY + (shW / canvas.height) * 0.5 && rWr.y > hipY + (shW / canvas.height) * 0.5) return false;
-                return true;
-              }}
-
-              function loop() {{
-                if (video.videoWidth && (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight)) {{
-                  canvas.width = video.videoWidth;
-                  canvas.height = video.videoHeight;
+                function drawTag(lm, txt) {{
+                  const x = Math.min(canvas.width - 105, Math.max(8, lm.x * canvas.width + 10));
+                  const y = Math.min(canvas.height - 8, Math.max(22, lm.y * canvas.height));
+                  const fs = Math.max(14, Math.round(canvas.width * 0.035));
+                  ctx.font = `bold ${{fs}}px sans-serif`;
+                  const tw = ctx.measureText(txt).width;
+                  ctx.fillStyle = "rgba(0,0,0,0.75)";
+                  ctx.fillRect(x - 4, y - fs, tw + 8, fs + 6);
+                  ctx.fillStyle = "#00FF88";
+                  ctx.fillText(txt, x, y);
                 }}
-                if (video.readyState >= 2 && lastVideoTime !== video.currentTime) {{
-                  lastVideoTime = video.currentTime;
-                  const res = poseLandmarker.detectForVideo(video, performance.now());
-                  ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-                  if (res.landmarks && res.landmarks.length > 0) {{
-                    const raw = res.landmarks[0];
-                    const disp = facingMode === "user" ? raw.map(p => ({{ ...p, x: 1 - p.x }})) : raw;
+                function isHoldingTool(lm) {{
+                  const lSh = lm[11], rSh = lm[12];
+                  const lWr = lm[15], rWr = lm[16];
+                  const lHip = lm[23], rHip = lm[24];
+                  if ((lWr.visibility ?? 0) < 0.4 || (rWr.visibility ?? 0) < 0.4) return false;
+                  const shW = Math.hypot((lSh.x - rSh.x) * canvas.width, (lSh.y - rSh.y) * canvas.height);
+                  if (shW < 20) return false;
+                  const wrD = Math.hypot((lWr.x - rWr.x) * canvas.width, (lWr.y - rWr.y) * canvas.height);
+                  if (wrD < shW * 0.25 || wrD > shW * 3.0) return false;
+                  const hipY = Math.max(lHip.y, rHip.y);
+                  if (lWr.y > hipY + (shW / canvas.height) * 0.5 && rWr.y > hipY + (shW / canvas.height) * 0.5) return false;
+                  return true;
+                }}
 
-                    drawingUtils.drawConnectors(disp, PoseLandmarker.POSE_CONNECTIONS, {{ color: "#00FF88", lineWidth: 3 }});
-                    drawingUtils.drawLandmarks(disp, {{ color: "#FF3366", radius: 4 }});
+                function loop() {{
+                  if (video.videoWidth && (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight)) {{
+                    canvas.width = video.videoWidth;
+                    canvas.height = video.videoHeight;
+                  }}
+                  if (video.readyState >= 2 && lastVideoTime !== video.currentTime) {{
+                    lastVideoTime = video.currentTime;
+                    const res = poseLandmarker.detectForVideo(video, performance.now());
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-                    const isLeft = (disp[11].visibility ?? 0) >= (disp[12].visibility ?? 0);
-                    const sh = isLeft ? disp[11] : disp[12];
-                    const el = isLeft ? disp[13] : disp[14];
-                    const wr = isLeft ? disp[15] : disp[16];
-                    const hip = isLeft ? disp[23] : disp[24];
-                    const knee = isLeft ? disp[25] : disp[26];
+                    if (res.landmarks && res.landmarks.length > 0) {{
+                      const raw = res.landmarks[0];
+                      const disp = facingMode === "user" ? raw.map(p => ({{ ...p, x: 1 - p.x }})) : raw;
 
-                    const elbowDeg = smooth(elbowBuf, calcAngle(sh, el, wr, canvas.width, canvas.height));
-                    const leanDeg = smooth(leanBuf, Math.max(0, 180 - calcAngle(sh, hip, knee, canvas.width, canvas.height)));
+                      drawingUtils.drawConnectors(disp, PoseLandmarker.POSE_CONNECTIONS, {{ color: "#00FF88", lineWidth: 3 }});
+                      drawingUtils.drawLandmarks(disp, {{ color: "#FF3366", radius: 4 }});
 
-                    drawTag(el, `肘: ${{elbowDeg}}°`);
-                    drawTag(hip, `腰前傾: ${{leanDeg}}°`);
+                      const isLeft = (disp[11].visibility ?? 0) >= (disp[12].visibility ?? 0);
+                      const sh = isLeft ? disp[11] : disp[12];
+                      const el = isLeft ? disp[13] : disp[14];
+                      const wr = isLeft ? disp[15] : disp[16];
+                      const hip = isLeft ? disp[23] : disp[24];
+                      const knee = isLeft ? disp[25] : disp[26];
 
-                    if (!isHoldingTool(raw)) {{
-                      statusEl.textContent = `STANDBY（待機・移動中 / 腰前傾: ${{leanDeg}}°）`;
-                      statusEl.className = "fs-status fs-standby";
-                    }} else {{
-                      let dangerReason = "";
-                      if (TOOL_MODE === "チェンソー") {{
-                        if (raw[15].y < raw[11].y || raw[16].y < raw[12].y) {{
-                          dangerReason = "手首が肩より上方（高所保持）";
-                        }}
+                      const elbowDeg = smooth(elbowBuf, calcAngle(sh, el, wr, canvas.width, canvas.height));
+                      const leanDeg = smooth(leanBuf, Math.max(0, 180 - calcAngle(sh, hip, knee, canvas.width, canvas.height)));
+
+                      drawTag(el, `肘: ${{elbowDeg}}°`);
+                      drawTag(hip, `腰前傾: ${{leanDeg}}°`);
+
+                      if (!isHoldingTool(raw)) {{
+                        statusEl.textContent = `STANDBY（待機・移動中 / 腰前傾: ${{leanDeg}}°）`;
+                        statusEl.className = "fs-status fs-standby";
                       }} else {{
-                        const shW = Math.abs(raw[11].x - raw[12].x);
-                        if (raw[16].x < raw[24].x - shW * 0.35) {{
-                          dangerReason = "右方向への過大な振り抜き";
+                        let dangerReason = "";
+                        if (TOOL_MODE === "チェンソー") {{
+                          if (raw[15].y < raw[11].y || raw[16].y < raw[12].y) {{
+                            dangerReason = "手首が肩より上方（高所保持）";
+                          }}
+                        }} else {{
+                          const shW = Math.abs(raw[11].x - raw[12].x);
+                          if (raw[16].x < raw[24].x - shW * 0.35) {{
+                            dangerReason = "右方向への過大な振り抜き";
+                          }}
                         }}
-                      }}
 
-                      if (dangerReason) {{
-                        statusEl.textContent = `⚠️ DANGER【${{dangerReason}}】前傾:${{leanDeg}}° / 肘:${{elbowDeg}}°`;
-                        statusEl.className = "fs-status fs-alert";
-                        if (triggerAlert()) saveShot(dangerReason, leanDeg, elbowDeg);
-                      }} else {{
-                        statusEl.textContent = `✅ SAFE（${{TOOL_MODE}}作業中 / 前傾:${{leanDeg}}° / 肘:${{elbowDeg}}°）`;
-                        statusEl.className = "fs-status";
+                        if (dangerReason) {{
+                          statusEl.textContent = `⚠️ DANGER【${{dangerReason}}】前傾:${{leanDeg}}° / 肘:${{elbowDeg}}°`;
+                          statusEl.className = "fs-status fs-alert";
+                          if (triggerAlert()) saveShot(dangerReason, leanDeg, elbowDeg);
+                        }} else {{
+                          statusEl.textContent = `✅ SAFE（${{TOOL_MODE}}作業中 / 前傾:${{leanDeg}}° / 肘:${{elbowDeg}}°）`;
+                          statusEl.className = "fs-status";
+                        }}
                       }}
                     }}
                   }}
+                  animId = requestAnimationFrame(loop);
                 }}
-                animId = requestAnimationFrame(loop);
-              }}
 
-              startBtn.addEventListener("click", startCamera);
-              switchBtn.addEventListener("click", () => {{
-                facingMode = facingMode === "environment" ? "user" : "environment";
-                startCamera();
-              }});
-              soundBtn.addEventListener("click", () => {{
-                soundOn = !soundOn;
-                soundBtn.textContent = soundOn ? "警告音: ON" : "警告音: OFF";
-                soundBtn.className = soundOn ? "" : "fs-muted";
-              }});
-              clearBtn.addEventListener("click", () => {{ logList.innerHTML = ""; }});
+                startBtn.addEventListener("click", startCamera);
+                switchBtn.addEventListener("click", () => {{
+                  facingMode = facingMode === "environment" ? "user" : "environment";
+                  startCamera();
+                }});
+                soundBtn.addEventListener("click", () => {{
+                  soundOn = !soundOn;
+                  soundBtn.textContent = soundOn ? "警告音: ON" : "警告音: OFF";
+                  soundBtn.className = soundOn ? "" : "fs-muted";
+                }});
+                clearBtn.addEventListener("click", () => {{ logList.innerHTML = ""; }});
 
-              init();
-            </script>
-          </body>
-          </html>
-          """,
-          height=780,
-          scrolling=True,
-      )
+                init();
+              </script>
+            </body>
+            </html>
+            """,
+            height=780,
+            scrolling=True,
+        )
 
   if video_path is not None:
     start_btn = st.button("解析を実行する")
