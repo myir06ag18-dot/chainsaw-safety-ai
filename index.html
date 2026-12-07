@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ForestSafe | 農林作業安全フォーム診断システム</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Plus Jakarta Sans', 'Noto Sans JP', sans-serif;
+      background-color: #F4F8F6;
+      color: #1B2E25;
+      margin: 0;
+      padding: 16px;
+    }
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+    .header {
+      background: linear-gradient(135deg, #E6F4EC 0%, #D2EBDD 100%);
+      padding: 1.4rem 1.8rem;
+      border-radius: 14px;
+      border: 1px solid #B7DBC8;
+      margin-bottom: 1.2rem;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #FFFFFF;
+      border: 1px solid #95D5B2;
+      color: #1B6B46;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+    }
+    .dot {
+      width: 7px;
+      height: 7px;
+      background: #2D9D66;
+      border-radius: 50%;
+    }
+    h1 {
+      font-size: 1.5rem;
+      margin: 0;
+      color: #123324;
+    }
+    .sub {
+      font-size: 0.88rem;
+      color: #355948;
+      margin-top: 0.3rem;
+    }
+    .card {
+      background: #FFFFFF;
+      border: 1px solid #D5E3DC;
+      border-radius: 14px;
+      padding: 1.1rem;
+      margin-bottom: 1rem;
+      box-shadow: 0 4px 14px rgba(27, 67, 50, 0.05);
+    }
+    .sec-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #143625;
+      padding-bottom: 0.5rem;
+      margin-bottom: 0.8rem;
+      border-bottom: 1px solid #E2EDE7;
+    }
+    .tool-select {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .tool-btn {
+      padding: 12px;
+      border-radius: 10px;
+      border: 2px solid #D5E3DC;
+      background: #F7FBF9;
+      color: #2A4236;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    .tool-btn.active {
+      border-color: #2D6A4F;
+      background: #E6F4EC;
+      color: #123324;
+    }
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .tab-btn {
+      padding: 10px;
+      border: none;
+      border-radius: 8px;
+      background: #EBF3EF;
+      color: #466154;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: #2D6A4F;
+      color: #FFFFFF;
+    }
+    .status-bar {
+      width: 100%;
+      padding: 12px;
+      margin-bottom: 10px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      text-align: center;
+      background: #EBF3EF;
+      border: 1px solid #B7DBC8;
+      color: #123324;
+    }
+    .status-standby {
+      background: #F1F3F2 !important;
+      border-color: #CCCCCC !important;
+      color: #555555 !important;
+    }
+    .status-alert {
+      background: #D9531E !important;
+      border-color: #B53D0E !important;
+      color: #FFFFFF !important;
+    }
+    .viewer {
+      position: relative;
+      width: 100%;
+      background: #000;
+      border-radius: 10px;
+      overflow: hidden;
+      min-height: 220px;
+    }
+    video, canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .action-btn {
+      padding: 12px 8px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      background: #2D6A4F;
+      color: #fff;
+    }
+    .action-btn:disabled {
+      background: #B7C9C0;
+      color: #EEF5F1;
+      cursor: not-allowed;
+    }
+    .action-btn.sub { background: #466154; }
+    .action-btn.muted { background: #8C9E95; }
+    .file-box {
+      padding: 14px;
+      background: #F7FBF9;
+      border: 1.5px dashed #8FB8A4;
+      border-radius: 10px;
+      text-align: center;
+      margin-bottom: 10px;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .kpi-box {
+      background: #F7FBF9;
+      border: 1px solid #D5E3DC;
+      border-radius: 10px;
+      padding: 0.8rem;
+      text-align: center;
+    }
+    .kpi-label { font-size: 0.78rem; color: #4A6357; font-weight: 600; }
+    .kpi-val { font-size: 1.4rem; font-weight: 700; margin-top: 4px; }
+    .safe-txt { color: #168A53; }
+    .danger-txt { color: #D9531E; }
+    .log-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 14px 0 8px 0;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #355948;
+    }
+    .clear-btn {
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      background: #6C8277;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .logs {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 10px;
+    }
+    .log-card {
+      background: #F7FBF9;
+      border: 1px solid #C9DFD3;
+      border-radius: 8px;
+      overflow: hidden;
+      font-size: 0.78rem;
+    }
+    .log-card img { width: 100%; display: block; }
+    .log-meta { padding: 8px; line-height: 1.4; }
+    .log-meta a {
+      display: inline-block;
+      margin-top: 4px;
+      color: #2D6A4F;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="badge"><span class="dot"></span>POSE ESTIMATION // ALWAYS READY</div>
+      <h1>ForestSafe｜農林作業 安全フォーム診断システム</h1>
+      <div class="sub">ブラウザ完結型AI骨格解析（スマホ・Chromebook・PC対応）</div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title">01. 対象機材の選択</div>
+      <div class="tool-select">
+        <button id="mode-chainsaw" class="tool-btn active" type="button">チェンソー</button>
+        <button id="mode-brush" class="tool-btn" type="button">刈払機（草刈機）</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title">02. 診断モード・解析モニター</div>
+      <div class="tabs">
+        <button id="tab-cam" class="tab-btn active" type="button">リアルタイムカメラ</button>
+        <button id="tab-file" class="tab-btn" type="button">動画ファイル診断</button>
+      </div>
+
+      <div id="file-panel" class="file-box hidden">
+        <input type="file" id="video-input" accept="video/mp4,video/quicktime,video/webm,video/*" />
+        <div style="font-size:0.8rem; color:#466154; margin-top:6px;">MP4 / MOV などの作業動画を選ぶと自動で骨格解析が始まります</div>
+      </div>
+
+      <div id="status" class="status-bar">AIモデルを読み込み中...</div>
+
+      <div class="viewer">
+        <video id="webcam" playsinline muted></video>
+        <canvas id="output"></canvas>
+      </div>
+
+      <div id="cam-controls" class="controls">
+        <button id="start-btn" class="action-btn" type="button" disabled>カメラ起動</button>
+        <button id="switch-btn" class="action-btn sub" type="button" disabled>外/内切替</button>
+        <button id="sound-btn" class="action-btn" type="button">警告音: ON</button>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-box">
+          <div class="kpi-label">安全フォーム率</div>
+          <div id="kpi-safe" class="kpi-val safe-txt">-- %</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">危険フォーム率</div>
+          <div id="kpi-danger" class="kpi-val danger-txt">-- %</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">有効作業コマ数</div>
+          <div id="kpi-frames" class="kpi-val">0 コマ</div>
+        </div>
+      </div>
+
+      <div class="log-head">
+        <span>⚠️ 危険姿勢の自動記録（最新8件）</span>
+        <button id="clear-btn" class="clear-btn" type="button">履歴クリア</button>
+      </div>
+      <div id="logs" class="logs"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import {
+      PoseLandmarker,
+      FilesetResolver,
+      DrawingUtils
+    } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
+
+    const video = document.getElementById("webcam");
+    const canvas = document.getElementById("output");
+    const ctx = canvas.getContext("2d");
+    const drawingUtils = new DrawingUtils(ctx);
+    const statusEl = document.getElementById("status");
+    const startBtn = document.getElementById("start-btn");
+    const switchBtn = document.getElementById("switch-btn");
+    const soundBtn = document.getElementById("sound-btn");
+    const logList = document.getElementById("logs");
+    const clearBtn = document.getElementById("clear-btn");
+
+    const modeChainsawBtn = document.getElementById("mode-chainsaw");
+    const modeBrushBtn = document.getElementById("mode-brush");
+    const tabCamBtn = document.getElementById("tab-cam");
+    const tabFileBtn = document.getElementById("tab-file");
+    const filePanel = document.getElementById("file-panel");
+    const camControls = document.getElementById("cam-controls");
+    const videoInput = document.getElementById("video-input");
+
+    const kpiSafe = document.getElementById("kpi-safe");
+    const kpiDanger = document.getElementById("kpi-danger");
+    const kpiFrames = document.getElementById("kpi-frames");
+
+    let toolMode = "チェンソー";
+    let inputMode = "camera";
+    let poseLandmarker = null;
+    let currentStream = null;
+    let facingMode = "environment";
+    let lastVideoTime = -1;
+    let animId = null;
+    let audioCtx = null;
+    let soundOn = true;
+    let lastAlertTime = 0;
+    let elbowBuf = [];
+    let leanBuf = [];
+    let safeCount = 0;
+    let dangerCount = 0;
+
+    function resetStats() {
+      safeCount = 0;
+      dangerCount = 0;
+      elbowBuf = [];
+      leanBuf = [];
+      kpiSafe.textContent = "-- %";
+      kpiDanger.textContent = "-- %";
+      kpiFrames.textContent = "0 コマ";
+    }
+
+    function updateKpi() {
+      const total = safeCount + dangerCount;
+      kpiFrames.textContent = `${total} コマ`;
+      if (total > 0) {
+        kpiSafe.textContent = `${((safeCount / total) * 100).toFixed(1)} %`;
+        kpiDanger.textContent = `${((dangerCount / total) * 100).toFixed(1)} %`;
+      }
+    }
+
+    modeChainsawBtn.addEventListener("click", () => {
+      toolMode = "チェンソー";
+      modeChainsawBtn.classList.add("active");
+      modeBrushBtn.classList.remove("active");
+      resetStats();
+    });
+
+    modeBrushBtn.addEventListener("click", () => {
+      toolMode = "刈払機（草刈機）";
+      modeBrushBtn.classList.add("active");
+      modeChainsawBtn.classList.remove("active");
+      resetStats();
+    });
+
+    function stopMedia() {
+      if (currentStream) {
+        currentStream.getTracks().forEach(t => t.stop());
+        currentStream = null;
+      }
+      if (animId) {
+        cancelAnimationFrame(animId);
+        animId = null;
+      }
+      video.pause();
+      video.removeAttribute("src");
+      video.srcObject = null;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    tabCamBtn.addEventListener("click", () => {
+      inputMode = "camera";
+      tabCamBtn.classList.add("active");
+      tabFileBtn.classList.remove("active");
+      filePanel.classList.add("hidden");
+      camControls.classList.remove("hidden");
+      video.controls = false;
+      stopMedia();
+      resetStats();
+      statusEl.className = "status-bar";
+      statusEl.textContent = poseLandmarker ? "準備完了：「カメラ起動」を押してください" : "AIモデルを読み込み中...";
+    });
+
+    tabFileBtn.addEventListener("click", () => {
+      inputMode = "file";
+      tabFileBtn.classList.add("active");
+      tabCamBtn.classList.remove("active");
+      filePanel.classList.remove("hidden");
+      camControls.classList.add("hidden");
+      video.style.transform = "none";
+      stopMedia();
+      resetStats();
+      statusEl.className = "status-bar";
+      statusEl.textContent = "上のボタンから動画ファイルを選択してください";
+    });
+
+    async function init() {
+      try {
+        const vision = await FilesetResolver.forVisionTasks(
+          "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+        );
+        poseLandmarker = await PoseLandmarker.createFromOptions(vision, {
+          baseOptions: {
+            modelAssetPath:
+              "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
+            delegate: "GPU"
+          },
+          runningMode: "VIDEO",
+          numPoses: 1
+        });
+        statusEl.textContent = "準備完了：「カメラ起動」を押してください";
+        startBtn.disabled = false;
+      } catch (e) {
+        statusEl.textContent = "AI読込エラー: " + e.message;
+      }
+    }
+
+    function triggerAlert() {
+      const now = Date.now();
+      if (now - lastAlertTime < 2500) return false;
+      lastAlertTime = now;
+      if ("vibrate" in navigator) navigator.vibrate([200, 100, 200]);
+      if (soundOn && audioCtx) {
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "square";
+        osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.35);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.35);
+      }
+      return true;
+    }
+
+    function saveShot(reason, leanDeg, elbowDeg) {
+      const sc = document.createElement("canvas");
+      sc.width = canvas.width;
+      sc.height = canvas.height;
+      const sctx = sc.getContext("2d");
+      if (inputMode === "camera" && facingMode === "user") {
+        sctx.save();
+        sctx.scale(-1, 1);
+        sctx.drawImage(video, -sc.width, 0, sc.width, sc.height);
+        sctx.restore();
+      } else {
+        sctx.drawImage(video, 0, 0, sc.width, sc.height);
+      }
+      sctx.drawImage(canvas, 0, 0);
+      const url = sc.toDataURL("image/jpeg", 0.8);
+      const t = new Date().toLocaleTimeString("ja-JP");
+      const card = document.createElement("div");
+      card.className = "log-card";
+      card.innerHTML = `
+        <img src="${url}" />
+        <div class="log-meta">
+          <strong>${t}</strong><br/>
+          ${reason}<br/>
+          前傾:${leanDeg}° / 肘:${elbowDeg}°<br/>
+          <a href="${url}" download="forestsafe_${Date.now()}.jpg">画像保存</a>
+        </div>
+      `;
+      logList.prepend(card);
+      while (logList.children.length > 8) logList.removeChild(logList.lastChild);
+    }
+
+    async function startCamera() {
+      if (!poseLandmarker) return;
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      stopMedia();
+      resetStats();
+      statusEl.textContent = "カメラを起動中...";
+      statusEl.className = "status-bar";
+
+      try {
+        currentStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: facingMode }, width: { ideal: 640 }, height: { ideal: 480 } },
+          audio: false
+        });
+        video.style.transform = facingMode === "user" ? "scaleX(-1)" : "none";
+        video.srcObject = currentStream;
+        await video.play();
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        lastVideoTime = -1;
+        switchBtn.disabled = false;
+        startBtn.textContent = "再起動";
+        if ("wakeLock" in navigator) navigator.wakeLock.request("screen").catch(() => {});
+        loop();
+      } catch (e) {
+        statusEl.textContent = "カメラ起動エラー（ブラウザのカメラ許可を確認）: " + e.message;
+        statusEl.className = "status-bar status-alert";
+      }
+    }
+
+    videoInput.addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file || !poseLandmarker) return;
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      stopMedia();
+      resetStats();
+      video.controls = true;
+      video.src = URL.createObjectURL(file);
+      video.onloadedmetadata = () => {
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        lastVideoTime = -1;
+        video.play();
+        loop();
+      };
+    });
+
+    function calcAngle(a, b, c, w, h) {
+      const rad = Math.atan2((c.y - b.y) * h, (c.x - b.x) * w) - Math.atan2((a.y - b.y) * h, (a.x - b.x) * w);
+      let deg = Math.abs((rad * 180.0) / Math.PI);
+      return deg > 180.0 ? 360.0 - deg : deg;
+    }
+
+    function smooth(buf, val) {
+      buf.push(val);
+      if (buf.length > 5) buf.shift();
+      return Math.round(buf.reduce((a, b) => a + b, 0) / buf.length);
+    }
+
+    function drawTag(lm, txt) {
+      const x = Math.min(canvas.width - 110, Math.max(8, lm.x * canvas.width + 10));
+      const y = Math.min(canvas.height - 8, Math.max(22, lm.y * canvas.height));
+      const fs = Math.max(14, Math.round(canvas.width * 0.032));
+      ctx.font = `bold ${fs}px sans-serif`;
+      const tw = ctx.measureText(txt).width;
+      ctx.fillStyle = "rgba(0,0,0,0.75)";
+      ctx.fillRect(x - 4, y - fs, tw + 8, fs + 6);
+      ctx.fillStyle = "#00FF88";
+      ctx.fillText(txt, x, y);
+    }
+
+    function isHoldingTool(lm) {
+      const lSh = lm[11], rSh = lm[12];
+      const lWr = lm[15], rWr = lm[16];
+      const lHip = lm[23], rHip = lm[24];
+      if ((lWr.visibility ?? 0) < 0.4 || (rWr.visibility ?? 0) < 0.4) return false;
+      const shW = Math.hypot((lSh.x - rSh.x) * canvas.width, (lSh.y - rSh.y) * canvas.height);
+      if (shW < 20) return false;
+      const wrD = Math.hypot((lWr.x - rWr.x) * canvas.width, (lWr.y - rWr.y) * canvas.height);
+      if (wrD < shW * 0.25 || wrD > shW * 3.0) return false;
+      const hipY = Math.max(lHip.y, rHip.y);
+      if (lWr.y > hipY + (shW / canvas.height) * 0.5 && rWr.y > hipY + (shW / canvas.height) * 0.5) return false;
+      return true;
+    }
+
+    function loop() {
+      if (video.videoWidth && (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight)) {
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+      }
+      if (!video.paused && !video.ended && video.readyState >= 2 && lastVideoTime !== video.currentTime) {
+        lastVideoTime = video.currentTime;
+        const res = poseLandmarker.detectForVideo(video, performance.now());
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        if (res.landmarks && res.landmarks.length > 0) {
+          const raw = res.landmarks[0];
+          const isMirror = inputMode === "camera" && facingMode === "user";
+          const disp = isMirror ? raw.map(p => ({ ...p, x: 1 - p.x })) : raw;
+
+          drawingUtils.drawConnectors(disp, PoseLandmarker.POSE_CONNECTIONS, { color: "#00FF88", lineWidth: 3 });
+          drawingUtils.drawLandmarks(disp, { color: "#FF3366", radius: 4 });
+
+          const isLeft = (disp[11].visibility ?? 0) >= (disp[12].visibility ?? 0);
+          const sh = isLeft ? disp[11] : disp[12];
+          const el = isLeft ? disp[13] : disp[14];
+          const wr = isLeft ? disp[15] : disp[16];
+          const hip = isLeft ? disp[23] : disp[24];
+          const knee = isLeft ? disp[25] : disp[26];
+
+          const elbowDeg = smooth(elbowBuf, calcAngle(sh, el, wr, canvas.width, canvas.height));
+          const leanDeg = smooth(leanBuf, Math.max(0, 180 - calcAngle(sh, hip, knee, canvas.width, canvas.height)));
+
+          drawTag(el, `肘: ${elbowDeg}°`);
+          drawTag(hip, `腰前傾: ${leanDeg}°`);
+
+          if (!isHoldingTool(raw)) {
+            statusEl.textContent = `STANDBY（待機・移動中 / 腰前傾: ${leanDeg}°）`;
+            statusEl.className = "status-bar status-standby";
+          } else {
+            let dangerReason = "";
+            if (toolMode === "チェンソー") {
+              if (raw[15].y < raw[11].y || raw[16].y < raw[12].y) {
+                dangerReason = "手首が肩より上方（高所保持）";
+              }
+            } else {
+              const shW = Math.abs(raw[11].x - raw[12].x);
+              if (raw[16].x < raw[24].x - shW * 0.35) {
+                dangerReason = "右方向への過大な振り抜き";
+              }
+            }
+
+            if (dangerReason) {
+              dangerCount++;
+              statusEl.textContent = `⚠️ DANGER【${dangerReason}】前傾:${leanDeg}° / 肘:${elbowDeg}°`;
+              statusEl.className = "status-bar status-alert";
+              if (triggerAlert()) saveShot(dangerReason, leanDeg, elbowDeg);
+            } else {
+              safeCount++;
+              statusEl.textContent = `✅ SAFE（${toolMode}作業中 / 前傾:${leanDeg}° / 肘:${elbowDeg}°）`;
+              statusEl.className = "status-bar";
+            }
+            updateKpi();
+          }
+        }
+      }
+      animId = requestAnimationFrame(loop);
+    }
+
+    startBtn.addEventListener("click", startCamera);
+    switchBtn.addEventListener("click", () => {
+      facingMode = facingMode === "environment" ? "user" : "environment";
+      startCamera();
+    });
+    soundBtn.addEventListener("click", () => {
+      soundOn = !soundOn;
+      soundBtn.textContent = soundOn ? "警告音: ON" : "警告音: OFF";
+      soundBtn.className = soundOn ? "action-btn" : "action-btn muted";
+    });
+    clearBtn.addEventListener("click", () => { logList.innerHTML = ""; });
+
+    init();
+  </script>
+</body>
+</html>
