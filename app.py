@@ -1,6 +1,8 @@
 from datetime import datetime, timedelta, timezone
 import os
 import re
+import shutil
+import subprocess
 import tempfile
 import cv2
 import numpy as np
@@ -77,6 +79,98 @@ def fetch_youtube_video(url: str):
   return None, clean_url, last_error
 
 
+def convert_to_playable_video(raw_path: str, base_name: str, out_fps: float):
+  """Chromebook・スマホで再生可能な形式（H.264 MP4 または WebM）に変換してバイト列を返す"""
+  # 1. ffmpeg（システムまたはimageio_ffmpeg）でH.264 MP4に変換
+  ffmpeg_bin = shutil.which("ffmpeg")
+  if not ffmpeg_bin:
+    try:
+      import imageio_ffmpeg
+
+      ffmpeg_bin = imageio_ffmpeg.get_ffmpeg_exe()
+    except Exception:
+      ffmpeg_bin = None
+
+  if ffmpeg_bin:
+    h264_tfile = tempfile.NamedTemporaryFile(delete=False, suffix=".mp4")
+    h264_path = h264_tfile.name
+    h264_tfile.close()
+    try:
+      subprocess.run(
+          [
+              ffmpeg_bin,
+              "-y",
+              "-i",
+              raw_path,
+              "-c:v",
+              "libx264",
+              "-pix_fmt",
+              "yuv420p",
+              "-movflags",
+              "+faststart",
+              h264_path,
+          ],
+          stdout=subprocess.DEVNULL,
+          stderr=subprocess.DEVNULL,
+          timeout=60,
+      )
+      if os.path.exists(h264_path) and os.path.getsize(h264_path) > 0:
+        with open(h264_path, "rb") as f:
+          data = f.read()
+        os.remove(h264_path)
+        return data, f"{base_name}_analyzed.mp4", "video/mp4"
+    except Exception:
+      pass
+    if os.path.exists(h264_path):
+      try:
+        os.remove(h264_path)
+      except Exception:
+        pass
+
+  # 2. OpenCVで avc1 (H.264) または vp80 (WebM: Chromebook標準対応) へ再エンコード
+  for fourcc_str, ext, mime in [
+      ("avc1", ".mp4", "video/mp4"),
+      ("vp80", ".webm", "video/webm"),
+  ]:
+    conv_tfile = tempfile.NamedTemporaryFile(delete=False, suffix=ext)
+    conv_path = conv_tfile.name
+    conv_tfile.close()
+    try:
+      cap_conv = cv2.VideoCapture(raw_path)
+      w = int(cap_conv.get(cv2.CAP_PROP_FRAME_WIDTH))
+      h = int(cap_conv.get(cv2.CAP_PROP_FRAME_HEIGHT))
+      writer = cv2.VideoWriter(
+          conv_path, cv2.VideoWriter_fourcc(*fourcc_str), out_fps, (w, h)
+      )
+      if writer.isOpened():
+        while True:
+          ret, frm = cap_conv.read()
+          if not ret:
+            break
+          writer.write(frm)
+        writer.release()
+        cap_conv.release()
+        if os.path.exists(conv_path) and os.path.getsize(conv_path) > 0:
+          with open(conv_path, "rb") as f:
+            data = f.read()
+          os.remove(conv_path)
+          return data, f"{base_name}_analyzed{ext}", mime
+      else:
+        cap_conv.release()
+    except Exception:
+      pass
+    if os.path.exists(conv_path):
+      try:
+        os.remove(conv_path)
+      except Exception:
+        pass
+
+  # 3. フォールバック（元のMP4）
+  with open(raw_path, "rb") as f:
+    data = f.read()
+  return data, f"{base_name}_analyzed.mp4", "video/mp4"
+
+
 # 接続した個人のブラウザセッション内のみに結果を保持（他ユーザーとは完全に分離）
 if "analysis_result" not in st.session_state:
   st.session_state.analysis_result = None
@@ -86,6 +180,8 @@ if "analyzed_video_bytes" not in st.session_state:
   st.session_state.analyzed_video_bytes = None
 if "analyzed_video_name" not in st.session_state:
   st.session_state.analyzed_video_name = "analyzed_video.mp4"
+if "analyzed_video_mime" not in st.session_state:
+  st.session_state.analyzed_video_mime = "video/mp4"
 
 # 明るく視認性の高いライトモードCSS（スマホ対応含む）
 st.markdown(
@@ -656,15 +752,18 @@ with col_right:
       if video_writer is not None:
         video_writer.release()
 
-      # 解析済み動画をメモリに読み込んでから一時ファイルを即時削除（プライバシー保護）
+      # Chromebook・スマホで再生できる形式へ変換してメモリへ読み込み、一時ファイルを即時削除
       if os.path.exists(out_video_path) and os.path.getsize(out_video_path) > 0:
-        with open(out_video_path, "rb") as f:
-          st.session_state.analyzed_video_bytes = f.read()
         if video_name.startswith("http"):
-          st.session_state.analyzed_video_name = "youtube_video_analyzed.mp4"
+          base_name = "youtube_video"
         else:
           base_name = os.path.splitext(video_name)[0]
-          st.session_state.analyzed_video_name = f"{base_name}_analyzed.mp4"
+        video_bytes, save_name, save_mime = convert_to_playable_video(
+            out_video_path, base_name, out_fps
+        )
+        st.session_state.analyzed_video_bytes = video_bytes
+        st.session_state.analyzed_video_name = save_name
+        st.session_state.analyzed_video_mime = save_mime
       else:
         st.session_state.analyzed_video_bytes = None
 
@@ -729,10 +828,10 @@ with col_right:
       st.warning("映像内から対象機材を保持した作業姿勢が検出されませんでした。")
       if st.session_state.analyzed_video_bytes is not None:
         st.download_button(
-            label="骨格解析済みの動画をダウンロード (MP4)",
+            label="骨格解析済みの動画をダウンロード",
             data=st.session_state.analyzed_video_bytes,
             file_name=st.session_state.analyzed_video_name,
-            mime="video/mp4",
+            mime=st.session_state.analyzed_video_mime,
         )
     elif res is not None:
       if not start_btn and res["last_frame"] is not None:
@@ -780,10 +879,10 @@ with col_right:
 
       if st.session_state.analyzed_video_bytes is not None:
         st.download_button(
-            label="骨格解析済みの動画をダウンロード (MP4)",
+            label="骨格解析済みの動画をダウンロード",
             data=st.session_state.analyzed_video_bytes,
             file_name=st.session_state.analyzed_video_name,
-            mime="video/mp4",
+            mime=st.session_state.analyzed_video_mime,
         )
     else:
       st.markdown(
