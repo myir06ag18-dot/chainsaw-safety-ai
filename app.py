@@ -81,7 +81,6 @@ def fetch_youtube_video(url: str):
 
 def convert_to_playable_video(raw_path: str, base_name: str, out_fps: float):
   """Chromebook・スマホで再生可能な形式（H.264 MP4 または WebM）に変換してバイト列を返す"""
-  # 1. ffmpeg（システムまたはimageio_ffmpeg）でH.264 MP4に変換
   ffmpeg_bin = shutil.which("ffmpeg")
   if not ffmpeg_bin:
     try:
@@ -127,7 +126,6 @@ def convert_to_playable_video(raw_path: str, base_name: str, out_fps: float):
       except Exception:
         pass
 
-  # 2. OpenCVで avc1 (H.264) または vp80 (WebM: Chromebook標準対応) へ再エンコード
   for fourcc_str, ext, mime in [
       ("avc1", ".mp4", "video/mp4"),
       ("vp80", ".webm", "video/webm"),
@@ -165,7 +163,6 @@ def convert_to_playable_video(raw_path: str, base_name: str, out_fps: float):
       except Exception:
         pass
 
-  # 3. フォールバック（元のMP4）
   with open(raw_path, "rb") as f:
     data = f.read()
   return data, f"{base_name}_analyzed.mp4", "video/mp4"
@@ -360,6 +357,36 @@ st.markdown(
     }
     div[data-testid="stAlert"] p {
         color: #1B2E25 !important;
+    }
+
+    /* 詳細所見カード */
+    .report-detail-card {
+        background-color: #F8FBF9;
+        border: 1px solid #C9DFD3;
+        border-left: 4px solid #2D6A4F;
+        border-radius: 10px;
+        padding: 1rem 1.2rem;
+        margin: 0.75rem 0 1.1rem 0;
+        font-size: 0.9rem;
+        line-height: 1.65;
+        color: #1B2E25 !important;
+    }
+    .report-detail-card.warn {
+        background-color: #FFFDF7;
+        border-color: #E8D5A7;
+        border-left-color: #D9822B;
+    }
+    .report-detail-card.danger {
+        background-color: #FFF9F8;
+        border-color: #EBC3BC;
+        border-left-color: #D9531E;
+    }
+    .report-detail-item {
+        margin-bottom: 0.45rem;
+        color: #1B2E25 !important;
+    }
+    .report-detail-item:last-child {
+        margin-bottom: 0;
     }
 
     /* アクションボタン・ダウンロードボタン */
@@ -658,6 +685,7 @@ with col_right:
       safe_frames = 0
       danger_frames = 0
       standby_frames = 0
+      danger_secs = []
       last_annotated_frame = None
 
       while cap.isOpened():
@@ -714,6 +742,9 @@ with col_right:
                 danger_frames += 1
                 status_text = "DANGER"
                 color = (0, 0, 255)
+                cur_sec = frame_count / orig_fps
+                if not danger_secs or (cur_sec - danger_secs[-1]) >= 2.0:
+                  danger_secs.append(cur_sec)
               else:
                 safe_frames += 1
                 status_text = "SAFE"
@@ -733,7 +764,6 @@ with col_right:
                 2,
             )
 
-        # 初回有効フレームでVideoWriterを初期化して動画として書き出し
         if video_writer is None:
           out_h, out_w = annotated_frame.shape[:2]
           fourcc = cv2.VideoWriter_fourcc(*"mp4v")
@@ -773,7 +803,6 @@ with col_right:
         except Exception:
           pass
 
-      # 解析完了後、アップロードされた入力用一時動画ファイルもサーバーから即時削除
       if is_uploaded_temp and video_path and os.path.exists(video_path):
         try:
           os.remove(video_path)
@@ -786,6 +815,7 @@ with col_right:
       jst = timezone(timedelta(hours=9))
       now_str = datetime.now(jst).strftime("%Y-%m-%d %H:%M:%S")
 
+      danger_times = [f"{int(s // 60)}:{int(s % 60):02d}" for s in danger_secs]
       total_detected = safe_frames + danger_frames
       if total_detected > 0:
         safe_rate = (safe_frames / total_detected) * 100
@@ -797,6 +827,8 @@ with col_right:
             "safe_frames": safe_frames,
             "danger_frames": danger_frames,
             "standby_frames": standby_frames,
+            "total_detected": total_detected,
+            "danger_times": danger_times,
             "last_frame": last_annotated_frame,
         }
         new_record = {
@@ -820,7 +852,6 @@ with col_right:
             "除外コマ": standby_frames,
         }
 
-      # 自分のブラウザ画面（セッション）のみに履歴を追加
       st.session_state.history.insert(0, new_record)
 
     res = st.session_state.analysis_result
@@ -864,17 +895,76 @@ with col_right:
 
       st.progress(int(res["safe_rate"]))
 
+      total_det = res.get(
+          "total_detected", res["safe_frames"] + res["danger_frames"]
+      )
+      d_times = res.get("danger_times", [])
+      if len(d_times) == 0:
+        times_str = "なし"
+      elif len(d_times) <= 5:
+        times_str = "、".join(d_times) + " 付近"
+      else:
+        times_str = (
+            "、".join(d_times[:5]) + f" 付近 ほか（計{len(d_times)}箇所）"
+        )
+
+      if res["tool_type"] == "チェンソー":
+        cause_txt = "手首座標が肩ラインより上方へ上がった姿勢（高所保持）"
+        risk_txt = "キックバック（跳ね返り）発生時にガイドバーが顔面・頭部・首元へ向かう重大事故や、腕の疲労による機材制御不能のリスクがあります。"
+        advice_txt = "ガイドバーを肩ラインより低く保ち、脇を締めて腰〜胸の高さで構えてください。高い位置の枝打ちは無理な体勢で行わず、足場の確保や専用器具を使用しましょう。"
+      else:
+        cause_txt = (
+            "右手首が腰ラインより大きく右側へ振り抜かれた姿勢（過大な振り幅）"
+        )
+        risk_txt = "刈刃を右方向へ振り過ぎることで体の軸が崩れて転倒するリスクや、障害物への接触によるキックバック（跳ね返り）の危険が高まります。"
+        advice_txt = "刈り幅を広げすぎず、体の正面〜左方向（右から左への基本動作）の範囲で操作し、右後方へ大きく振り抜かないよう意識してください。"
+
       if res["danger_rate"] >= 30.0:
         st.error(
-            f"評価所見: 作業中の危険姿勢が {res['danger_rate']:.1f}% 検出されました。作業フォームの改善が必要です。"
+            f"総合判定【要改善】：作業区間の {res['danger_rate']:.1f}%（{res['danger_frames']} / {total_det}コマ）で危険姿勢が検出されました。"
+        )
+        st.markdown(
+            f"""
+                <div class="report-detail-card danger">
+                    <div class="report-detail-item"><strong>・検出された姿勢：</strong>{cause_txt}</div>
+                    <div class="report-detail-item"><strong>・主な発生タイミング：</strong>{times_str}</div>
+                    <div class="report-detail-item"><strong>・想定される労災リスク：</strong>{risk_txt}</div>
+                    <div class="report-detail-item"><strong>・具体的な改善指導：</strong>{advice_txt}</div>
+                </div>
+                """,
+            unsafe_allow_html=True,
         )
       elif res["danger_rate"] > 0:
         st.warning(
-            f"評価所見: 一部区間（{res['danger_rate']:.1f}%）で危険姿勢が確認されました。"
+            f"総合判定【一部注意】：作業区間の一部（{res['danger_rate']:.1f}% / {res['danger_frames']}コマ）で危険姿勢が確認されました。"
+        )
+        st.markdown(
+            f"""
+                <div class="report-detail-card warn">
+                    <div class="report-detail-item"><strong>・検出された姿勢：</strong>{cause_txt}</div>
+                    <div class="report-detail-item"><strong>・主な発生タイミング：</strong>{times_str}</div>
+                    <div class="report-detail-item"><strong>・想定される労災リスク：</strong>{risk_txt}</div>
+                    <div class="report-detail-item"><strong>・具体的な改善指導：</strong>{advice_txt}</div>
+                </div>
+                """,
+            unsafe_allow_html=True,
         )
       else:
         st.success(
-            "評価所見: 全作業区間を通じて安全なフォームが維持されています。"
+            f"総合判定【良好】：全有効作業区間（{total_det}コマ）を通じて安全な作業フォームが維持されています。"
+        )
+        if res["tool_type"] == "チェンソー":
+          good_txt = "作業中すべての区間で手首位置が肩ライン以下に保たれており、キックバックリスクの低い安定した構えが維持されています。引き続き現在の姿勢を継続してください。"
+        else:
+          good_txt = "作業中すべての区間で右方向への過度な振り抜きは見られず、体の正面で安定した刈り払い動作が維持されています。引き続き現在の姿勢を継続してください。"
+        st.markdown(
+            f"""
+                <div class="report-detail-card">
+                    <div class="report-detail-item"><strong>・診断サマリー：</strong>有効作業 {total_det}コマ中、危険姿勢 0コマ（移動・待機シーン {res['standby_frames']}コマは自動除外）</div>
+                    <div class="report-detail-item"><strong>・評価コメント：</strong>{good_txt}</div>
+                </div>
+                """,
+            unsafe_allow_html=True,
         )
 
       if st.session_state.analyzed_video_bytes is not None:
