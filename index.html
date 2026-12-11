@@ -3,1112 +3,329 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ForestSafe | 農林作業 安全フォーム診断システム</title>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <title>ForestSafe - YouTube入力統合</title>
   <style>
-    * { box-sizing: border-box; }
-    body {
-      font-family: 'Plus Jakarta Sans', 'Noto Sans JP', sans-serif;
-      background-color: #F4F8F6;
-      color: #1B2E25;
-      margin: 0;
-      padding: 20px 16px 48px;
-    }
-    .container {
-      max-width: 1000px;
-      margin: 0 auto;
-    }
-    /* ヘッダー（元のStreamlit版デザイン） */
-    .header {
-      background: linear-gradient(135deg, #E6F4EC 0%, #D2EBDD 100%);
-      padding: 1.6rem 2rem;
-      border-radius: 16px;
-      border: 1px solid #B7DBC8;
-      margin-bottom: 1.4rem;
-      box-shadow: 0 4px 16px rgba(27, 67, 50, 0.05);
-    }
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: #FFFFFF;
-      border: 1px solid #95D5B2;
-      color: #1B6B46;
-      padding: 4px 12px;
-      border-radius: 999px;
-      font-size: 0.74rem;
-      font-weight: 700;
-      margin-bottom: 0.6rem;
-    }
-    .dot {
-      width: 8px;
-      height: 8px;
-      background: #2D9D66;
-      border-radius: 50%;
-    }
-    h1 {
-      font-size: 1.65rem;
-      margin: 0;
-      color: #123324;
-      letter-spacing: -0.01em;
-    }
-    .sub {
-      font-size: 0.92rem;
-      color: #355948;
-      margin-top: 0.35rem;
-    }
-    /* セクションカード */
-    .card {
-      background: #FFFFFF;
-      border: 1px solid #D5E3DC;
-      border-radius: 16px;
-      padding: 1.4rem 1.6rem;
-      margin-bottom: 1.3rem;
-      box-shadow: 0 4px 14px rgba(27, 67, 50, 0.04);
-    }
-    .sec-title {
-      font-size: 1.08rem;
-      font-weight: 700;
-      color: #143625;
-      padding-bottom: 0.6rem;
-      margin-bottom: 1rem;
-      border-bottom: 1.5px solid #E2EDE7;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-    /* 01. 機材選択 */
-    .tool-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
-    .tool-btn {
-      padding: 14px 16px;
-      border-radius: 12px;
-      border: 2px solid #D5E3DC;
-      background: #F7FBF9;
-      color: #2A4236;
-      font-weight: 700;
-      font-size: 1rem;
-      cursor: pointer;
-      text-align: left;
-      transition: all 0.15s;
-    }
-    .tool-btn span {
-      display: block;
-      font-size: 0.78rem;
-      font-weight: 500;
-      color: #4A6357;
-      margin-top: 4px;
-    }
-    .tool-btn.active {
-      border-color: #2D6A4F;
-      background: #E6F4EC;
-      color: #123324;
-    }
-    /* 02. タブ */
-    .tabs {
+    .source-tabs {
       display: flex;
       gap: 8px;
-      border-bottom: 1.5px solid #E2EDE7;
-      padding-bottom: 10px;
-      margin-bottom: 14px;
-    }
-    .tab-btn {
-      padding: 10px 18px;
-      border: 1px solid transparent;
-      border-radius: 10px;
-      background: #F0F6F3;
-      color: #466154;
-      font-weight: 700;
-      font-size: 0.92rem;
-      cursor: pointer;
-    }
-    .tab-btn.active {
-      background: #2D6A4F;
-      color: #FFFFFF;
-    }
-    /* アップロード枠 */
-    .upload-area {
-      padding: 18px;
-      background: #F7FBF9;
-      border: 2px dashed #8FB8A4;
-      border-radius: 12px;
-      text-align: center;
       margin-bottom: 12px;
-    }
-    .upload-area input[type="file"] {
-      font-size: 0.92rem;
-    }
-    .upload-hint {
-      font-size: 0.82rem;
-      color: #466154;
-      margin-top: 6px;
-    }
-    .start-analysis-btn {
-      margin-top: 12px;
-      padding: 12px 28px;
-      font-size: 1rem;
-      font-weight: 700;
-      background: #1B6B46;
-      color: #FFFFFF;
-      border: none;
-      border-radius: 10px;
-      cursor: pointer;
-      box-shadow: 0 3px 10px rgba(27, 107, 70, 0.25);
-    }
-    .start-analysis-btn:disabled {
-      background: #B7C9C0;
-      box-shadow: none;
-      cursor: not-allowed;
-    }
-    /* 進捗バー & 解析完了バナー */
-    .progress-wrap {
-      margin-bottom: 12px;
-      background: #E6F0EB;
-      border-radius: 999px;
-      height: 14px;
-      overflow: hidden;
-      border: 1px solid #C5DDD1;
-    }
-    .progress-bar {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, #2D6A4F, #2D9D66);
-      transition: width 0.15s linear;
-    }
-    .complete-banner {
-      background: linear-gradient(135deg, #1B6B46 0%, #2D9D66 100%);
-      color: #FFFFFF;
-      padding: 14px 18px;
-      border-radius: 12px;
-      font-weight: 700;
-      font-size: 1.05rem;
-      margin-bottom: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
       flex-wrap: wrap;
-      gap: 10px;
-      box-shadow: 0 4px 12px rgba(27, 107, 70, 0.22);
     }
-    /* ステータスバー */
-    .status-bar {
-      width: 100%;
-      padding: 12px;
-      margin-bottom: 10px;
-      border-radius: 10px;
-      font-weight: 700;
-      font-size: 0.96rem;
-      text-align: center;
-      background: #EBF3EF;
-      border: 1px solid #B7DBC8;
-      color: #123324;
-    }
-    .status-standby {
-      background: #F1F3F2 !important;
-      border-color: #CCCCCC !important;
-      color: #555555 !important;
-    }
-    .status-alert {
-      background: #D9531E !important;
-      border-color: #B53D0E !important;
-      color: #FFFFFF !important;
-    }
-    /* モニター */
-    .viewer {
-      position: relative;
-      width: 100%;
-      background: #111815;
-      border-radius: 12px;
-      overflow: hidden;
-      min-height: 240px;
-    }
-    video, canvas {
-      display: block;
-      width: 100%;
-      height: auto;
-    }
-    canvas#output {
-      position: absolute;
-      top: 0;
-      left: 0;
-      pointer-events: none;
-    }
-    .controls {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-      margin-top: 12px;
-    }
-    @media (max-width: 640px) {
-      .tool-grid { grid-template-columns: 1fr; }
-      .controls { grid-template-columns: 1fr 1fr; }
-    }
-    .action-btn {
-      padding: 12px 8px;
-      font-size: 0.9rem;
-      font-weight: 700;
-      cursor: pointer;
-      border: none;
-      border-radius: 10px;
-      background: #2D6A4F;
-      color: #fff;
-    }
-    .action-btn:disabled {
-      background: #B7C9C0;
-      color: #EEF5F1;
-      cursor: not-allowed;
-    }
-    .action-btn.sub { background: #466154; }
-    .action-btn.finish { background: #1B6B46; }
-    .action-btn.muted { background: #8C9E95; }
-
-    /* 03. 解析結果・ダウンロード */
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-    @media (max-width: 640px) {
-      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
-    }
-    .kpi-box {
-      background: #F7FBF9;
-      border: 1px solid #D5E3DC;
-      border-radius: 12px;
-      padding: 0.9rem;
-      text-align: center;
-    }
-    .kpi-label { font-size: 0.8rem; color: #4A6357; font-weight: 700; }
-    .kpi-val { font-size: 1.5rem; font-weight: 700; margin-top: 4px; color: #123324; }
-    .safe-txt { color: #168A53; }
-    .danger-txt { color: #D9531E; }
-
-    /* 動画ダウンロードボックス */
-    .download-box {
-      background: #F0F9F4;
-      border: 1.5px solid #2D9D66;
-      border-radius: 12px;
-      padding: 14px 16px;
-      margin-bottom: 14px;
-    }
-    .download-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 12px;
-    }
-    .dl-video-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 12px 20px;
-      background: #1B6B46;
-      color: #FFFFFF;
-      font-weight: 700;
-      font-size: 0.95rem;
-      border-radius: 10px;
-      text-decoration: none;
-      cursor: pointer;
-      border: none;
-      box-shadow: 0 3px 10px rgba(27, 107, 70, 0.25);
-    }
-    .dl-csv-btn {
-      padding: 11px 16px;
-      background: #FFFFFF;
-      color: #1B6B46;
-      border: 1.5px solid #2D6A4F;
-      font-weight: 700;
-      font-size: 0.9rem;
-      border-radius: 10px;
-      cursor: pointer;
-    }
-    .report-box {
-      background: #F7FBF9;
-      border-left: 4px solid #2D6A4F;
-      padding: 12px 14px;
-      border-radius: 8px;
-      margin-bottom: 14px;
-      line-height: 1.65;
-      font-size: 0.92rem;
-    }
-    .rank-pill {
-      display: inline-block;
-      background: #1B6B46;
-      color: #FFFFFF;
-      padding: 3px 12px;
-      border-radius: 999px;
-      font-size: 0.85rem;
-      font-weight: 700;
-      margin-bottom: 6px;
-    }
-    .log-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin: 10px 0 8px 0;
-      font-size: 0.9rem;
-      font-weight: 700;
-      color: #355948;
-    }
-    .clear-btn {
-      padding: 5px 12px;
-      font-size: 0.8rem;
-      background: #6C8277;
-      color: #fff;
-      border: none;
+    .source-tab {
+      padding: 8px 14px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
       border-radius: 6px;
       cursor: pointer;
+      font-weight: 600;
     }
-    .logs {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-      gap: 10px;
+    .source-tab.is-active {
+      background: #15803d;
+      color: #ffffff;
+      border-color: #15803d;
     }
-    .log-card {
-      background: #F7FBF9;
-      border: 1px solid #C9DFD3;
-      border-radius: 10px;
+    .source-panel {
+      display: none;
+      padding: 14px;
+      border: 1px dashed #94a3b8;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      background: #ffffff;
+    }
+    .source-panel.is-active {
+      display: block;
+    }
+    .youtube-input-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+    .youtube-input-row input {
+      flex: 1;
+      min-width: 240px;
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+    }
+    .youtube-input-row button {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 6px;
+      background: #15803d;
+      color: #ffffff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .status-banner {
+      padding: 10px 12px;
+      border-radius: 6px;
+      background: #ecfdf5;
+      color: #065f46;
+      margin-bottom: 12px;
+      font-size: 0.92rem;
+    }
+    .status-banner.is-warn {
+      background: #fffbeb;
+      color: #92400e;
+    }
+    .monitor-box {
+      position: relative;
+      width: 100%;
+      max-width: 800px;
+      aspect-ratio: 16 / 9;
+      background: #0f172a;
+      border-radius: 8px;
       overflow: hidden;
-      font-size: 0.8rem;
     }
-    .log-card img { width: 100%; display: block; }
-    .log-meta { padding: 8px; line-height: 1.45; }
-    .log-meta a {
-      display: inline-block;
-      margin-top: 4px;
-      color: #2D6A4F;
-      font-weight: 700;
-      text-decoration: none;
+    .monitor-box video,
+    .monitor-box iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: none;
     }
-    .hidden { display: none !important; }
+    .monitor-box video.is-visible,
+    .monitor-box iframe.is-visible {
+      display: block;
+    }
   </style>
 </head>
 <body>
-  <div class="container">
-    <!-- ヘッダー -->
-    <div class="header">
-      <div class="badge"><span class="dot"></span>POSE ESTIMATION // ALWAYS READY</div>
-      <h1>ForestSafe｜農林作業 安全フォーム診断システム</h1>
-      <div class="sub">AI骨格検出による作業姿勢のリアルタイム安全判定・解析動画出力システム</div>
+  <section id="inputSection">
+    <h2>02. 映像データの入力・AI解析モニター</h2>
+
+    <div class="source-tabs" role="tablist" aria-label="映像入力ソース">
+      <button type="button" class="source-tab is-active" data-source="file">
+        動画ファイルアップロード
+      </button>
+      <button type="button" class="source-tab" data-source="camera">
+        リアルタイムカメラ
+      </button>
+      <button type="button" class="source-tab" data-source="youtube">
+        YouTubeリンク
+      </button>
     </div>
 
-    <!-- 01. 対象機材の選択 -->
-    <div class="card">
-      <div class="sec-title">01. 対象機材の選択</div>
-      <div class="tool-grid">
-        <button id="mode-chainsaw" class="tool-btn active" type="button">
-          🪚 チェンソー
-          <span>判定基準：手首が肩より上方（キックバック・高所保持リスク）を検知</span>
-        </button>
-        <button id="mode-brush" class="tool-btn" type="button">
-          🌿 刈払機（草刈機）
-          <span>判定基準：右方向への過大な振り抜き動作を検知</span>
-        </button>
-      </div>
+    <div id="panel-file" class="source-panel is-active">
+      <input type="file" id="videoFileInput" accept="video/mp4,video/quicktime,video/webm,video/*" />
+      <p><small>MP4 / MOV / WebM などの作業動画を選択してください</small></p>
     </div>
 
-    <!-- 02. 映像データの入力・AI解析モニター -->
-    <div class="card">
-      <div class="sec-title">02. 映像データの入力・AI解析モニター</div>
-      <div class="tabs">
-        <button id="tab-file" class="tab-btn active" type="button">📁 動画ファイルアップロード</button>
-        <button id="tab-cam" class="tab-btn" type="button">📷 リアルタイムカメラ</button>
-      </div>
-
-      <!-- 動画アップロードパネル -->
-      <div id="file-panel" class="upload-area">
-        <input type="file" id="video-input" accept="video/mp4,video/quicktime,video/webm,video/*" />
-        <div class="upload-hint">MP4 / MOV / WebM などの作業動画を選択してください</div>
-        <button id="run-video-btn" class="start-analysis-btn hidden" type="button">🚀 AI骨格解析を開始する</button>
-      </div>
-
-      <!-- 解析完了バナー -->
-      <div id="complete-banner" class="complete-banner hidden">
-        <span>✅ 解析完了！すべてのフレームの骨格診断と動画書き出しが完了しました</span>
-        <a id="banner-dl-link" class="dl-video-btn" style="background:#FFFFFF; color:#1B6B46; padding:8px 14px; font-size:0.86rem;" download="forestsafe_analyzed.webm">🎬 解析動画を保存</a>
-      </div>
-
-      <!-- 進捗バー -->
-      <div id="progress-wrap" class="progress-wrap hidden">
-        <div id="progress-bar" class="progress-bar"></div>
-      </div>
-
-      <!-- リアルタイムステータス -->
-      <div id="status" class="status-bar">AIモデルを読み込み中...</div>
-
-      <!-- 映像ビューア -->
-      <div class="viewer">
-        <video id="webcam" playsinline muted></video>
-        <canvas id="output"></canvas>
-      </div>
-
-      <!-- カメラ操作ボタン -->
-      <div id="cam-controls" class="controls hidden">
-        <button id="start-btn" class="action-btn" type="button" disabled>カメラ起動</button>
-        <button id="switch-btn" class="action-btn sub" type="button" disabled>外/内切替</button>
-        <button id="sound-btn" class="action-btn" type="button">警告音: ON</button>
-        <button id="finish-btn" class="action-btn finish" type="button" disabled>✅ 解析完了・結果出力</button>
-      </div>
+    <div id="panel-camera" class="source-panel">
+      <button type="button" id="startCameraBtn">カメラを開始</button>
+      <button type="button" id="stopCameraBtn">カメラを停止</button>
+      <p><small>Webカメラの映像を表示します</small></p>
     </div>
 
-    <!-- 03. 診断結果・解析動画ダウンロード -->
-    <div class="card">
-      <div class="sec-title">03. 診断結果レポート・解析データ出力</div>
-
-      <div class="kpi-grid">
-        <div class="kpi-box">
-          <div class="kpi-label">安全フォーム率</div>
-          <div id="kpi-safe" class="kpi-val safe-txt">-- %</div>
-        </div>
-        <div class="kpi-box">
-          <div class="kpi-label">危険フォーム率</div>
-          <div id="kpi-danger" class="kpi-val danger-txt">-- %</div>
-        </div>
-        <div class="kpi-box">
-          <div class="kpi-label">有効作業コマ数</div>
-          <div id="kpi-frames" class="kpi-val">0 コマ</div>
-        </div>
-        <div class="kpi-box">
-          <div class="kpi-label">平均腰前傾角度</div>
-          <div id="kpi-lean" class="kpi-val">-- °</div>
-        </div>
+    <div id="panel-youtube" class="source-panel">
+      <label for="youtubeUrlInput">YouTube URL</label>
+      <div class="youtube-input-row">
+        <input
+          type="url"
+          id="youtubeUrlInput"
+          placeholder="https://www.youtube.com/watch?v=... または https://youtu.be/..."
+        />
+        <button type="button" id="loadYoutubeBtn">YouTubeを読み込む</button>
       </div>
-
-      <!-- 解析済み動画ダウンロードエリア -->
-      <div id="download-box" class="download-box hidden">
-        <div class="download-row">
-          <div>
-            <strong style="color:#123324; font-size:0.98rem;">🎬 骨格線・判定表示入りの解析済み動画が完成しました</strong>
-            <div id="video-file-info" style="font-size:0.82rem; color:#355948; margin-top:3px;">骨格オーバーレイとSAFE/DANGER判定が焼き込まれた動画ファイルを保存できます</div>
-          </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <a id="dl-video-btn" class="dl-video-btn" download="forestsafe_analyzed.webm">📥 解析した動画をダウンロード</a>
-            <button id="dl-csv-btn" class="dl-csv-btn" type="button">📊 診断結果CSV保存</button>
-          </div>
-        </div>
-        <video id="result-preview" controls style="margin-top:12px; border-radius:10px; max-height:360px; background:#000;"></video>
-      </div>
-
-      <!-- 総合コメント -->
-      <div id="report-box" class="report-box hidden">
-        <div id="report-rank" class="rank-pill">総合判定: --</div>
-        <div id="report-comment"></div>
-      </div>
-
-      <!-- 危険姿勢キャプチャ -->
-      <div class="log-head">
-        <span>⚠️ 危険姿勢の自動記録（決定적瞬間の画像保存・最新8件）</span>
-        <button id="clear-btn" class="clear-btn" type="button">履歴クリア</button>
-      </div>
-      <div id="logs" class="logs"></div>
+      <p><small>YouTubeの埋め込み再生（iframe）を表示します（ブラウザ仕様上、直接のAI骨格解析には非対応です）</small></p>
     </div>
-  </div>
 
-  <!-- 動画書き出し用オフスクリーンキャンバス -->
-  <canvas id="export-canvas" style="display:none;"></canvas>
+    <div id="sourceStatus" class="status-banner" role="status" aria-live="polite">
+      準備完了：上の「ファイルを選択」から作業動画を選んでください
+    </div>
 
-  <script type="module">
-    import {
-      PoseLandmarker,
-      FilesetResolver,
-      DrawingUtils
-    } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
+    <div class="monitor-box">
+      <video id="localVideoPlayer" class="is-visible" controls playsinline></video>
+      <iframe
+        id="youtubePlayerIframe"
+        title="YouTube 動画プレイヤー"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+        allowfullscreen
+      ></iframe>
+    </div>
+  </section>
 
-    const video = document.getElementById("webcam");
-    const canvas = document.getElementById("output");
-    const ctx = canvas.getContext("2d");
-    const drawingUtils = new DrawingUtils(ctx);
+  <script>
+    (() => {
+      const tabs = document.querySelectorAll(".source-tab");
+      const panels = {
+        file: document.getElementById("panel-file"),
+        camera: document.getElementById("panel-camera"),
+        youtube: document.getElementById("panel-youtube"),
+      };
 
-    const exportCanvas = document.getElementById("export-canvas");
-    const exportCtx = exportCanvas.getContext("2d");
+      const fileInput = document.getElementById("videoFileInput");
+      const startCameraBtn = document.getElementById("startCameraBtn");
+      const stopCameraBtn = document.getElementById("stopCameraBtn");
+      const youtubeUrlInput = document.getElementById("youtubeUrlInput");
+      const loadYoutubeBtn = document.getElementById("loadYoutubeBtn");
 
-    const statusEl = document.getElementById("status");
-    const startBtn = document.getElementById("start-btn");
-    const switchBtn = document.getElementById("switch-btn");
-    const soundBtn = document.getElementById("sound-btn");
-    const finishBtn = document.getElementById("finish-btn");
-    const runVideoBtn = document.getElementById("run-video-btn");
-    const logList = document.getElementById("logs");
-    const clearBtn = document.getElementById("clear-btn");
+      const statusEl = document.getElementById("sourceStatus");
+      const videoEl = document.getElementById("localVideoPlayer");
+      const iframeEl = document.getElementById("youtubePlayerIframe");
 
-    const modeChainsawBtn = document.getElementById("mode-chainsaw");
-    const modeBrushBtn = document.getElementById("mode-brush");
-    const tabCamBtn = document.getElementById("tab-cam");
-    const tabFileBtn = document.getElementById("tab-file");
-    const filePanel = document.getElementById("file-panel");
-    const camControls = document.getElementById("cam-controls");
-    const videoInput = document.getElementById("video-input");
+      let cameraStream = null;
+      let currentObjectUrl = null;
 
-    const progressWrap = document.getElementById("progress-wrap");
-    const progressBar = document.getElementById("progress-bar");
-    const completeBanner = document.getElementById("complete-banner");
-    const bannerDlLink = document.getElementById("banner-dl-link");
-
-    const kpiSafe = document.getElementById("kpi-safe");
-    const kpiDanger = document.getElementById("kpi-danger");
-    const kpiFrames = document.getElementById("kpi-frames");
-    const kpiLean = document.getElementById("kpi-lean");
-
-    const downloadBox = document.getElementById("download-box");
-    const dlVideoBtn = document.getElementById("dl-video-btn");
-    const dlCsvBtn = document.getElementById("dl-csv-btn");
-    const resultPreview = document.getElementById("result-preview");
-    const videoFileInfo = document.getElementById("video-file-info");
-
-    const reportBox = document.getElementById("report-box");
-    const reportRank = document.getElementById("report-rank");
-    const reportComment = document.getElementById("report-comment");
-
-    let toolMode = "チェンソー";
-    let inputMode = "file";
-    let poseLandmarker = null;
-    let currentStream = null;
-    let facingMode = "environment";
-    let lastVideoTime = -1;
-    let animId = null;
-    let audioCtx = null;
-    let soundOn = true;
-    let lastAlertTime = 0;
-    let uploadedFileUrl = null;
-
-    let mediaRecorder = null;
-    let recordedChunks = [];
-    let recordedVideoUrl = null;
-
-    let elbowBuf = [];
-    let leanBuf = [];
-    let allElbows = [];
-    let allLeans = [];
-    let dangerReasons = {};
-    let safeCount = 0;
-    let dangerCount = 0;
-    let currentStatusText = "STANDBY";
-    let currentStatusType = "standby";
-
-    function resetStats() {
-      safeCount = 0;
-      dangerCount = 0;
-      elbowBuf = [];
-      leanBuf = [];
-      allElbows = [];
-      allLeans = [];
-      dangerReasons = {};
-      kpiSafe.textContent = "-- %";
-      kpiDanger.textContent = "-- %";
-      kpiFrames.textContent = "0 コマ";
-      kpiLean.textContent = "-- °";
-      completeBanner.classList.add("hidden");
-      progressWrap.classList.add("hidden");
-      progressBar.style.width = "0%";
-      downloadBox.classList.add("hidden");
-      reportBox.classList.add("hidden");
-      if (recordedVideoUrl) {
-        URL.revokeObjectURL(recordedVideoUrl);
-        recordedVideoUrl = null;
+      function setStatus(message, isWarn = false) {
+        statusEl.textContent = message;
+        statusEl.classList.toggle("is-warn", isWarn);
       }
-    }
 
-    function updateKpi() {
-      const total = safeCount + dangerCount;
-      kpiFrames.textContent = `${total} コマ`;
-      if (total > 0) {
-        kpiSafe.textContent = `${((safeCount / total) * 100).toFixed(1)} %`;
-        kpiDanger.textContent = `${((dangerCount / total) * 100).toFixed(1)} %`;
-      }
-      if (allLeans.length > 0) {
-        const avgL = Math.round(allLeans.reduce((a, b) => a + b, 0) / allLeans.length);
-        kpiLean.textContent = `${avgL} °`;
-      }
-    }
-
-    function startRecording() {
-      recordedChunks = [];
-      if (!video.videoWidth || !video.videoHeight) return;
-      exportCanvas.width = video.videoWidth;
-      exportCanvas.height = video.videoHeight;
-
-      try {
-        let options = {};
-        let ext = "webm";
-        if (MediaRecorder.isTypeSupported("video/mp4")) {
-          options = { mimeType: "video/mp4" };
-          ext = "mp4";
-        } else if (MediaRecorder.isTypeSupported("video/webm;codecs=vp9")) {
-          options = { mimeType: "video/webm;codecs=vp9" };
-          ext = "webm";
-        } else if (MediaRecorder.isTypeSupported("video/webm")) {
-          options = { mimeType: "video/webm" };
-          ext = "webm";
+      function stopCamera() {
+        if (cameraStream) {
+          cameraStream.getTracks().forEach((track) => track.stop());
+          cameraStream = null;
         }
-
-        const stream = exportCanvas.captureStream(30);
-        mediaRecorder = new MediaRecorder(stream, options);
-        mediaRecorder.ondataavailable = (e) => {
-          if (e.data && e.data.size > 0) recordedChunks.push(e.data);
-        };
-        mediaRecorder.onstop = () => {
-          if (recordedChunks.length === 0) return;
-          const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || "video/webm" });
-          recordedVideoUrl = URL.createObjectURL(blob);
-          const fileName = `forestsafe_${toolMode}_${Date.now()}.${ext}`;
-          dlVideoBtn.href = recordedVideoUrl;
-          dlVideoBtn.download = fileName;
-          bannerDlLink.href = recordedVideoUrl;
-          bannerDlLink.download = fileName;
-          resultPreview.src = recordedVideoUrl;
-          videoFileInfo.textContent = `形式: ${ext.toUpperCase()} / サイズ: ${(blob.size / (1024 * 1024)).toFixed(2)} MB（骨格線・角度・SAFE/DANGER判定入り）`;
-          downloadBox.classList.remove("hidden");
-        };
-        mediaRecorder.start(200);
-      } catch (e) {
-        console.warn("録画初期化スキップ:", e);
+        if (videoEl.srcObject) {
+          videoEl.srcObject = null;
+        }
       }
-    }
 
-    function stopRecording() {
-      if (mediaRecorder && mediaRecorder.state !== "inactive") {
+      function clearLocalObjectUrl() {
+        if (currentObjectUrl) {
+          URL.revokeObjectURL(currentObjectUrl);
+          currentObjectUrl = null;
+        }
+      }
+
+      function clearYouTube() {
+        iframeEl.removeAttribute("src");
+        iframeEl.classList.remove("is-visible");
+      }
+
+      function showVideoMonitor() {
+        clearYouTube();
+        videoEl.classList.add("is-visible");
+      }
+
+      function showYouTubeMonitor() {
+        stopCamera();
+        videoEl.pause();
+        videoEl.classList.remove("is-visible");
+        iframeEl.classList.add("is-visible");
+      }
+
+      function switchTab(sourceType) {
+        tabs.forEach((tab) => {
+          tab.classList.toggle("is-active", tab.dataset.source === sourceType);
+        });
+        Object.entries(panels).forEach(([key, panel]) => {
+          panel.classList.toggle("is-active", key === sourceType);
+        });
+
+        if (sourceType !== "camera") {
+          stopCamera();
+        }
+        if (sourceType !== "youtube") {
+          clearYouTube();
+          videoEl.classList.add("is-visible");
+        }
+      }
+
+      function isValidVideoId(id) {
+        return typeof id === "string" && /^[a-zA-Z0-9_-]{11}$/.test(id);
+      }
+
+      function extractYouTubeVideoId(rawUrl) {
         try {
-          mediaRecorder.stop();
-        } catch (e) {}
-      }
-    }
+          const url = new URL(rawUrl.trim());
+          const host = url.hostname.replace(/^www\./, "");
 
-    function drawExportFrame() {
-      if (!exportCanvas.width || !exportCanvas.height) return;
-      exportCtx.clearRect(0, 0, exportCanvas.width, exportCanvas.height);
-
-      if (inputMode === "camera" && facingMode === "user") {
-        exportCtx.save();
-        exportCtx.scale(-1, 1);
-        exportCtx.drawImage(video, -exportCanvas.width, 0, exportCanvas.width, exportCanvas.height);
-        exportCtx.restore();
-      } else {
-        exportCtx.drawImage(video, 0, 0, exportCanvas.width, exportCanvas.height);
-      }
-      exportCtx.drawImage(canvas, 0, 0, exportCanvas.width, exportCanvas.height);
-
-      // 動画上部にも判定帯を焼き込む
-      const barH = Math.max(36, Math.round(exportCanvas.height * 0.075));
-      if (currentStatusType === "danger") {
-        exportCtx.fillStyle = "rgba(217, 83, 30, 0.92)";
-      } else if (currentStatusType === "safe") {
-        exportCtx.fillStyle = "rgba(27, 107, 70, 0.90)";
-      } else {
-        exportCtx.fillStyle = "rgba(50, 60, 55, 0.82)";
-      }
-      exportCtx.fillRect(0, 0, exportCanvas.width, barH);
-      exportCtx.fillStyle = "#FFFFFF";
-      const fs = Math.max(15, Math.round(barH * 0.48));
-      exportCtx.font = `bold ${fs}px sans-serif`;
-      exportCtx.fillText(currentStatusText, 14, Math.round(barH * 0.68));
-    }
-
-    function finishAnalysis() {
-      if (animId) {
-        cancelAnimationFrame(animId);
-        animId = null;
-      }
-      if (currentStream) {
-        currentStream.getTracks().forEach(t => t.stop());
-        currentStream = null;
-      }
-      stopRecording();
-      finishBtn.disabled = true;
-      runVideoBtn.disabled = false;
-      progressBar.style.width = "100%";
-
-      completeBanner.classList.remove("hidden");
-      statusEl.textContent = "✅ 解析完了！下の「03. 診断結果レポート」から解析済み動画とCSVをダウンロードできます";
-      statusEl.className = "status-bar";
-
-      const total = safeCount + dangerCount;
-      const safeRate = total > 0 ? (safeCount / total) * 100 : 0;
-      const dangerRate = total > 0 ? (dangerCount / total) * 100 : 0;
-      const avgLean = allLeans.length > 0 ? Math.round(allLeans.reduce((a, b) => a + b, 0) / allLeans.length) : 0;
-      const avgElbow = allElbows.length > 0 ? Math.round(allElbows.reduce((a, b) => a + b, 0) / allElbows.length) : 0;
-
-      if (total === 0) {
-        reportRank.textContent = "総合判定: 有効データなし";
-        reportComment.textContent = "作業姿勢の有効コマが検出されませんでした。カメラから1.5〜2mほど離れ、肩・肘・腰・両手首が画面に収まる映像で再度お試しください。";
-      } else {
-        let rank = "C（要改善）";
-        if (safeRate >= 95) rank = "S（非常に安全）";
-        else if (safeRate >= 85) rank = "A（良好・安全）";
-        else if (safeRate >= 70) rank = "B（注意が必要）";
-
-        const topReason = Object.entries(dangerReasons).sort((a, b) => b[1] - a[1])[0];
-        let advice = "";
-        if (dangerCount === 0) {
-          advice = `素晴らしいフォームです！${toolMode}の保持位置が終始安定しており、危険姿勢は1回も検出されませんでした（安全率 ${safeRate.toFixed(1)}%）。`;
-        } else if (topReason && topReason[0].includes("高所保持")) {
-          advice = `「${topReason[0]}」が ${topReason[1]} コマ検出されました。手首が肩より高く上がるとキックバック時に顔面・頸部へ近づくリスクが高まります。足場を調整し、肩より低い位置で構えてください。`;
-        } else if (topReason && topReason[0].includes("振り抜き")) {
-          advice = `「${topReason[0]}」が ${topReason[1]} コマ検出されました。右方向への大きな振り抜きはキックバックや接触事故の原因になります。一定幅の操作を意識してください。`;
-        } else {
-          advice = `危険姿勢が合計 ${dangerCount} コマ（危険率 ${dangerRate.toFixed(1)}%）検出されました。下の自動記録画像を確認し、作業位置を見直してください。`;
-        }
-        if (avgLean >= 30) {
-          advice += ` また、平均腰前傾角度が ${avgLean}° と深めのため、膝を軽く曲げて重心を落とすと腰痛予防に効果的です。`;
-        }
-        reportRank.textContent = `総合判定: ${rank}（安全率 ${safeRate.toFixed(1)}% / 平均肘角度 ${avgElbow}°）`;
-        reportComment.textContent = advice;
-      }
-      reportBox.classList.remove("hidden");
-    }
-
-    dlCsvBtn.addEventListener("click", () => {
-      const total = safeCount + dangerCount;
-      const safeRate = total > 0 ? ((safeCount / total) * 100).toFixed(1) : "0.0";
-      const dangerRate = total > 0 ? ((dangerCount / total) * 100).toFixed(1) : "0.0";
-      const avgLean = allLeans.length > 0 ? Math.round(allLeans.reduce((a, b) => a + b, 0) / allLeans.length) : 0;
-      const avgElbow = allElbows.length > 0 ? Math.round(allElbows.reduce((a, b) => a + b, 0) / allElbows.length) : 0;
-      const csv = "\uFEFF診断日時,対象機材,安全フォーム率(%),危険フォーム率(%),有効コマ数,平均腰前傾(度),平均肘角度(度),診断コメント\n"
-        + `"${new Date().toLocaleString("ja-JP")}","${toolMode}",${safeRate},${dangerRate},${total},${avgLean},${avgElbow},"${reportComment.textContent.replace(/"/g, '""')}"`;
-      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `forestsafe_report_${Date.now()}.csv`;
-      a.click();
-    });
-
-    modeChainsawBtn.addEventListener("click", () => {
-      toolMode = "チェンソー";
-      modeChainsawBtn.classList.add("active");
-      modeBrushBtn.classList.remove("active");
-      resetStats();
-    });
-
-    modeBrushBtn.addEventListener("click", () => {
-      toolMode = "刈払機（草刈機）";
-      modeBrushBtn.classList.add("active");
-      modeChainsawBtn.classList.remove("active");
-      resetStats();
-    });
-
-    function stopMedia() {
-      stopRecording();
-      if (currentStream) {
-        currentStream.getTracks().forEach(t => t.stop());
-        currentStream = null;
-      }
-      if (animId) {
-        cancelAnimationFrame(animId);
-        animId = null;
-      }
-      video.onended = null;
-      video.pause();
-      video.removeAttribute("src");
-      video.srcObject = null;
-      finishBtn.disabled = true;
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-    }
-
-    tabFileBtn.addEventListener("click", () => {
-      inputMode = "file";
-      tabFileBtn.classList.add("active");
-      tabCamBtn.classList.remove("active");
-      filePanel.classList.remove("hidden");
-      camControls.classList.add("hidden");
-      video.style.transform = "none";
-      stopMedia();
-      resetStats();
-      statusEl.className = "status-bar";
-      statusEl.textContent = poseLandmarker ? "上の「ファイルを選択」から作業動画を選んでください" : "AIモデルを読み込み中...";
-    });
-
-    tabCamBtn.addEventListener("click", () => {
-      inputMode = "camera";
-      tabCamBtn.classList.add("active");
-      tabFileBtn.classList.remove("active");
-      filePanel.classList.add("hidden");
-      camControls.classList.remove("hidden");
-      video.controls = false;
-      stopMedia();
-      resetStats();
-      statusEl.className = "status-bar";
-      statusEl.textContent = poseLandmarker ? "準備完了：「カメラ起動」を押してください" : "AIモデルを読み込み中...";
-    });
-
-    async function init() {
-      try {
-        const vision = await FilesetResolver.forVisionTasks(
-          "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
-        );
-        poseLandmarker = await PoseLandmarker.createFromOptions(vision, {
-          baseOptions: {
-            modelAssetPath:
-              "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
-            delegate: "GPU"
-          },
-          runningMode: "VIDEO",
-          numPoses: 1
-        });
-        statusEl.textContent = inputMode === "file"
-          ? "準備完了：上の「ファイルを選択」から作業動画を選んでください"
-          : "準備完了：「カメラ起動」を押してください";
-        startBtn.disabled = false;
-      } catch (e) {
-        statusEl.textContent = "AI読込エラー: " + e.message;
-      }
-    }
-
-    function triggerAlert() {
-      const now = Date.now();
-      if (now - lastAlertTime < 2500) return false;
-      lastAlertTime = now;
-      if ("vibrate" in navigator) navigator.vibrate([200, 100, 200]);
-      if (soundOn && audioCtx) {
-        if (audioCtx.state === "suspended") audioCtx.resume();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = "square";
-        osc.frequency.setValueAtTime(880, audioCtx.currentTime);
-        gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.35);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + 0.35);
-      }
-      return true;
-    }
-
-    function saveShot(reason, leanDeg, elbowDeg) {
-      const sc = document.createElement("canvas");
-      sc.width = canvas.width;
-      sc.height = canvas.height;
-      const sctx = sc.getContext("2d");
-      if (inputMode === "camera" && facingMode === "user") {
-        sctx.save();
-        sctx.scale(-1, 1);
-        sctx.drawImage(video, -sc.width, 0, sc.width, sc.height);
-        sctx.restore();
-      } else {
-        sctx.drawImage(video, 0, 0, sc.width, sc.height);
-      }
-      sctx.drawImage(canvas, 0, 0);
-      const url = sc.toDataURL("image/jpeg", 0.82);
-      const t = new Date().toLocaleTimeString("ja-JP");
-      const card = document.createElement("div");
-      card.className = "log-card";
-      card.innerHTML = `
-        <img src="${url}" />
-        <div class="log-meta">
-          <strong>${t}</strong><br/>
-          ${reason}<br/>
-          前傾:${leanDeg}° / 肘:${elbowDeg}°<br/>
-          <a href="${url}" download="forestsafe_danger_${Date.now()}.jpg">画像保存</a>
-        </div>
-      `;
-      logList.prepend(card);
-      while (logList.children.length > 8) logList.removeChild(logList.lastChild);
-    }
-
-    // 動画ファイル選択時
-    videoInput.addEventListener("change", (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      stopMedia();
-      resetStats();
-      if (uploadedFileUrl) URL.revokeObjectURL(uploadedFileUrl);
-      uploadedFileUrl = URL.createObjectURL(file);
-      video.controls = true;
-      video.src = uploadedFileUrl;
-      video.onloadedmetadata = () => {
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
-        runVideoBtn.classList.remove("hidden");
-        runVideoBtn.disabled = false;
-        statusEl.textContent = "動画の読み込み完了：「🚀 AI骨格解析を開始する」を押してください";
-      };
-    });
-
-    // 動画解析スタートボタン
-    runVideoBtn.addEventListener("click", async () => {
-      if (!uploadedFileUrl || !poseLandmarker) return;
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      resetStats();
-      runVideoBtn.disabled = true;
-      progressWrap.classList.remove("hidden");
-      video.currentTime = 0;
-      lastVideoTime = -1;
-      video.onended = () => {
-        finishAnalysis();
-      };
-      await video.play();
-      startRecording();
-      loop();
-    });
-
-    // リアルタイムカメラ起動
-    async function startCamera() {
-      if (!poseLandmarker) return;
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === "suspended") audioCtx.resume();
-      stopMedia();
-      resetStats();
-      statusEl.textContent = "カメラを起動中...";
-      statusEl.className = "status-bar";
-
-      try {
-        currentStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: facingMode }, width: { ideal: 640 }, height: { ideal: 480 } },
-          audio: false
-        });
-        video.style.transform = facingMode === "user" ? "scaleX(-1)" : "none";
-        video.srcObject = currentStream;
-        await video.play();
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
-        lastVideoTime = -1;
-        switchBtn.disabled = false;
-        finishBtn.disabled = false;
-        startBtn.textContent = "再起動";
-        startRecording();
-        loop();
-      } catch (e) {
-        statusEl.textContent = "カメラ起動エラー（カメラ許可を確認してください）: " + e.message;
-        statusEl.className = "status-bar status-alert";
-      }
-    }
-
-    function calcAngle(a, b, c, w, h) {
-      const rad = Math.atan2((c.y - b.y) * h, (c.x - b.x) * w) - Math.atan2((a.y - b.y) * h, (a.x - b.x) * w);
-      let deg = Math.abs((rad * 180.0) / Math.PI);
-      return deg > 180.0 ? 360.0 - deg : deg;
-    }
-
-    function smooth(buf, val) {
-      buf.push(val);
-      if (buf.length > 5) buf.shift();
-      return Math.round(buf.reduce((a, b) => a + b, 0) / buf.length);
-    }
-
-    function drawTag(lm, txt) {
-      const x = Math.min(canvas.width - 115, Math.max(8, lm.x * canvas.width + 10));
-      const y = Math.min(canvas.height - 8, Math.max(22, lm.y * canvas.height));
-      const fs = Math.max(14, Math.round(canvas.width * 0.032));
-      ctx.font = `bold ${fs}px sans-serif`;
-      const tw = ctx.measureText(txt).width;
-      ctx.fillStyle = "rgba(0,0,0,0.75)";
-      ctx.fillRect(x - 4, y - fs, tw + 8, fs + 6);
-      ctx.fillStyle = "#00FF88";
-      ctx.fillText(txt, x, y);
-    }
-
-    function isHoldingTool(lm) {
-      const lSh = lm[11], rSh = lm[12];
-      const lWr = lm[15], rWr = lm[16];
-      const lHip = lm[23], rHip = lm[24];
-      if ((lWr.visibility ?? 0) < 0.4 || (rWr.visibility ?? 0) < 0.4) return false;
-      const shW = Math.hypot((lSh.x - rSh.x) * canvas.width, (lSh.y - rSh.y) * canvas.height);
-      if (shW < 20) return false;
-      const wrD = Math.hypot((lWr.x - rWr.x) * canvas.width, (lWr.y - rWr.y) * canvas.height);
-      if (wrD < shW * 0.25 || wrD > shW * 3.0) return false;
-      const hipY = Math.max(lHip.y, rHip.y);
-      if (lWr.y > hipY + (shW / canvas.height) * 0.5 && rWr.y > hipY + (shW / canvas.height) * 0.5) return false;
-      return true;
-    }
-
-    function loop() {
-      if (video.videoWidth && (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight)) {
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
-      }
-
-      if (inputMode === "file" && video.duration) {
-        const pct = Math.min(100, Math.round((video.currentTime / video.duration) * 100));
-        progressBar.style.width = `${pct}%`;
-      }
-
-      if (!video.paused && !video.ended && video.readyState >= 2 && lastVideoTime !== video.currentTime) {
-        lastVideoTime = video.currentTime;
-        const res = poseLandmarker.detectForVideo(video, performance.now());
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-        if (res.landmarks && res.landmarks.length > 0) {
-          const raw = res.landmarks[0];
-          const isMirror = inputMode === "camera" && facingMode === "user";
-          const disp = isMirror ? raw.map(p => ({ ...p, x: 1 - p.x })) : raw;
-
-          drawingUtils.drawConnectors(disp, PoseLandmarker.POSE_CONNECTIONS, { color: "#00FF88", lineWidth: 3 });
-          drawingUtils.drawLandmarks(disp, { color: "#FF3366", radius: 4 });
-
-          const isLeft = (disp[11].visibility ?? 0) >= (disp[12].visibility ?? 0);
-          const sh = isLeft ? disp[11] : disp[12];
-          const el = isLeft ? disp[13] : disp[14];
-          const wr = isLeft ? disp[15] : disp[16];
-          const hip = isLeft ? disp[23] : disp[24];
-          const knee = isLeft ? disp[25] : disp[26];
-
-          const elbowDeg = smooth(elbowBuf, calcAngle(sh, el, wr, canvas.width, canvas.height));
-          const leanDeg = smooth(leanBuf, Math.max(0, 180 - calcAngle(sh, hip, knee, canvas.width, canvas.height)));
-
-          drawTag(el, `肘: ${elbowDeg}°`);
-          drawTag(hip, `腰前傾: ${leanDeg}°`);
-
-          if (!isHoldingTool(raw)) {
-            currentStatusType = "standby";
-            currentStatusText = `STANDBY（待機・移動中 / 腰前傾: ${leanDeg}°）`;
-            statusEl.textContent = currentStatusText;
-            statusEl.className = "status-bar status-standby";
-          } else {
-            allElbows.push(elbowDeg);
-            allLeans.push(leanDeg);
-            let dangerReason = "";
-            if (toolMode === "チェンソー") {
-              if (raw[15].y < raw[11].y || raw[16].y < raw[12].y) {
-                dangerReason = "手首が肩より上方（高所保持）";
-              }
-            } else {
-              const shW = Math.abs(raw[11].x - raw[12].x);
-              if (raw[16].x < raw[24].x - shW * 0.35) {
-                dangerReason = "右方向への過大な振り抜き";
-              }
-            }
-
-            if (dangerReason) {
-              dangerCount++;
-              dangerReasons[dangerReason] = (dangerReasons[dangerReason] || 0) + 1;
-              currentStatusType = "danger";
-              currentStatusText = `⚠️ DANGER【${dangerReason}】前傾:${leanDeg}° / 肘:${elbowDeg}°`;
-              statusEl.textContent = currentStatusText;
-              statusEl.className = "status-bar status-alert";
-              if (triggerAlert()) saveShot(dangerReason, leanDeg, elbowDeg);
-            } else {
-              safeCount++;
-              currentStatusType = "safe";
-              currentStatusText = `✅ SAFE（${toolMode}作業中 / 前傾:${leanDeg}° / 肘:${elbowDeg}°）`;
-              statusEl.textContent = currentStatusText;
-              statusEl.className = "status-bar";
-            }
-            updateKpi();
+          if (host === "youtu.be") {
+            const id = url.pathname.split("/").filter(Boolean)[0];
+            return isValidVideoId(id) ? id : null;
           }
+
+          if (host === "youtube.com" || host === "m.youtube.com") {
+            const vParam = url.searchParams.get("v");
+            if (isValidVideoId(vParam)) return vParam;
+
+            const parts = url.pathname.split("/").filter(Boolean);
+            if (parts.length >= 2 && ["embed", "shorts", "live", "v"].includes(parts[0])) {
+              return isValidVideoId(parts[1]) ? parts[1] : null;
+            }
+          }
+          return null;
+        } catch {
+          return null;
         }
-        drawExportFrame();
       }
-      animId = requestAnimationFrame(loop);
-    }
 
-    startBtn.addEventListener("click", startCamera);
-    finishBtn.addEventListener("click", finishAnalysis);
-    switchBtn.addEventListener("click", () => {
-      facingMode = facingMode === "environment" ? "user" : "environment";
-      startCamera();
-    });
-    soundBtn.addEventListener("click", () => {
-      soundOn = !soundOn;
-      soundBtn.textContent = soundOn ? "警告音: ON" : "警告音: OFF";
-      soundBtn.className = soundOn ? "action-btn" : "action-btn muted";
-    });
-    clearBtn.addEventListener("click", () => { logList.innerHTML = ""; });
+      tabs.forEach((tab) => {
+        tab.addEventListener("click", () => {
+          const target = tab.dataset.source;
+          switchTab(target);
 
-    init();
+          if (target === "file") {
+            setStatus("準備完了：作業動画（MP4 / MOV / WebM）を選択してください");
+          } else if (target === "camera") {
+            setStatus("リアルタイムカメラタブを選択しました。「カメラを開始」を押してください");
+          } else if (target === "youtube") {
+            setStatus("YouTubeのURLを入力して「YouTubeを読み込む」を押してください", true);
+          }
+        });
+      });
+
+      fileInput.addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        stopCamera();
+        clearLocalObjectUrl();
+        showVideoMonitor();
+
+        currentObjectUrl = URL.createObjectURL(file);
+        videoEl.srcObject = null;
+        videoEl.src = currentObjectUrl;
+        videoEl.play().catch(() => {});
+
+        setStatus(`動画「${file.name}」を読み込みました。`);
+      });
+
+      startCameraBtn.addEventListener("click", async () => {
+        try {
+          clearLocalObjectUrl();
+          showVideoMonitor();
+          stopCamera();
+
+          cameraStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: "environment" },
+            audio: false,
+          });
+          videoEl.src = "";
+          videoEl.srcObject = cameraStream;
+          await videoEl.play();
+
+          setStatus("リアルタイムカメラを起動しました。");
+        } catch (err) {
+          setStatus(`カメラを起動できませんでした: ${err.message || err}`, true);
+        }
+      });
+
+      stopCameraBtn.addEventListener("click", () => {
+        stopCamera();
+        setStatus("リアルタイムカメラを停止しました。");
+      });
+
+      loadYoutubeBtn.addEventListener("click", () => {
+        const videoId = extractYouTubeVideoId(youtubeUrlInput.value);
+        if (!videoId) {
+          setStatus("有効なYouTube URLを入力してください。", true);
+          return;
+        }
+
+        clearLocalObjectUrl();
+        showYouTubeMonitor();
+        iframeEl.src = `https://www.youtube.com/embed/${videoId}?rel=0`;
+
+        setStatus(
+          `YouTube動画（ID: ${videoId}）を読み込みました。`,
+          true
+        );
+      });
+    })();
   </script>
 </body>
 </html>
